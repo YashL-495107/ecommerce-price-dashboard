@@ -1,0 +1,19 @@
+[project]
+name = "ecommerce-price-dashboard"
+version = "0.1.0"
+description = "Streamlit dashboard on live e-commerce scraper data (portfolio sample 3)"
+requires-python = ">=3.11"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,6 @@
+# Runtime dependencies (Streamlit Community Cloud installs these).
+streamlit>=1.40
+pandas>=2.2
+pyarrow>=15
+altair>=5
+pyyaml>=6
