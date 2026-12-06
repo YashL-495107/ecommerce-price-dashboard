@@ -62,4 +62,7 @@ else:
                 "stock_qty": st.column_config.NumberColumn("Units left", format="%d"),
             },
         )
-        st.caption("'Low stock' is the source site's own label, not a threshold we chose.")
+        st.caption(
+            "LOW_STOCK is set by the scraper pipeline (5 or fewer units left); "
+            "this dashboard shows it as delivered."
+        )

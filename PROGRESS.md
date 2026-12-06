@@ -14,8 +14,15 @@
   - `app.py` shell: mode toggle, filters, freshness line, stale warning, Refresh, banners on every page.
   - Pages in `app_pages/`: Overview, Data quality, Price movement, Stock alerts, Categories, Download.
   - Chart builders in `dashboard/charts.py`, view builder in `dashboard/view.py`, CSV export in `dashboard/export.py`.
-  - AppTest smoke test: every page x both modes x live/offline, plus the demo switch button, slider clamp and fallback texts. 82 tests total.
+  - AppTest smoke test: every page x both modes x live/offline, plus the demo switch button, slider clamp and fallback texts. 79 tests total (78 pass; 1 fallback-only test is skipped in the live variant).
   - Every page checked visually in a real browser (Playwright screenshots).
+
+- Phase 3 (docs) complete, except the deploy itself (the user does it) and the optional weekly summary (waiting for OK):
+  - `README.md`: pitch, live URL placeholder, free-tier sleep note, screenshots, Mermaid diagram (top-down), data flow, PowerShell run steps, "how I'd build this on your data", data & ethics, "Hire me" placeholder.
+  - `docs/DEPLOY.md`: exact Streamlit Community Cloud clicks, main file `app.py`, Python 3.13, how to verify live data.
+  - `docs/screenshots/`: 6 PNGs (overview, data quality, categories in real mode; price movement, stock alerts in simulated mode; fallback banner).
+  - `marketing/`: upwork_portfolio.md, fiverr_gig.md, linkedin_post.md, demo_script.md.
+  - Measured load time locally: about 3.2 s cold (live fetch), 1.3 s cached.
 
 ## Decisions
 - Run history uses `run_log.csv` when present (only `run_date` + `status` required; row count read from `rows_clean`, `rows` or `rows_scraped`). Until then: history.parquet (successful runs only) + latest report, labelled as such.
@@ -27,7 +34,7 @@
 - No stale warning in simulated or fallback mode (their banners already explain it).
 - Freshness uses the latest run_date in the data (not the report), because on a FAIL run sample 1 keeps the last good data.
 - "% in stock" counts IN_STOCK + LOW_STOCK (low-stock items can still be bought).
-- Low-stock list uses sample 1's LOW_STOCK status only; no threshold of our own.
+- Low-stock list uses sample 1's LOW_STOCK status only (sample 1 sets it at 5 or fewer units); no threshold of our own.
 - Filters apply to latest by category/price/stock; history and changes are filtered to the products in view.
 - Price movers compare the latest run with the last run on or before (latest − N days); N is clamped to available history.
 - Fallback report is copied unchanged, so its row counts describe the full run, not the 50-row extract (noted in fallback_data/README.md).
@@ -41,8 +48,14 @@
 - Drops and rises tables are stacked full width: side by side, the Change column got cut off.
 - `client.showErrorDetails = "none"`: a visitor never sees a traceback; details go to the server log.
 - `DASHBOARD_BASE_URL` env var overrides the source (tests use a file:// URL to the snapshot, so they never touch the network).
+- Deploy on Python 3.13: tested in CI, and pandas 3 needs 3.11 or newer.
+- Deploy from `main` after merging this branch's PR; no secrets needed (public raw files).
+- Stock caption corrected: LOW_STOCK is set by sample 1 (5 or fewer units), not by the website.
+- Marketing load-time claims say "in local tests", because they weren't measured on Streamlit Cloud.
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- STOP: wait for the user's OK before Phase 3 (deploy steps), as CLAUDE.md requires.
-- Phase 3: Streamlit Community Cloud deploy steps, README (with the "free apps sleep" note), screenshots, marketing/ files.
+- User: review Phase 3, then deploy with docs/DEPLOY.md (needs a PR from this branch merged into main first).
+- After deploy: replace `<LIVE_URL>` in README.md and marketing/ files, and `<HIRE_ME_LINK>` in README.md.
+- Optional (only with the user's OK): "Weekly summary" Markdown export button.
+- Final report in the BRIEF section 7 format.

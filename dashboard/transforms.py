@@ -139,7 +139,7 @@ def stock_events(changes: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def low_stock(latest: pd.DataFrame) -> pd.DataFrame:
-    """Items the source itself marks LOW_STOCK. No threshold of our own is invented."""
+    """Items the pipeline (sample 1) marks LOW_STOCK (<= 5 units). No threshold of our own."""
     cols = ["product_id", "title", "category", "price", "stock_qty"]
     rows = latest[latest["stock_status"] == "LOW_STOCK"]
     return rows.sort_values(["stock_qty", "title"])[cols].reset_index(drop=True)
