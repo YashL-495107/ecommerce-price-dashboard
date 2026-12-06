@@ -1,8 +1,8 @@
 """Rebuild fallback_data/ from sample 1's live files.
 
 Real data: the first 50 products of latest.csv, plus those same products' rows in history
-and changes (so the pages still work offline). The report is copied unchanged.
-Simulated data: copied in full, because demo mode needs the movement.
+and changes (so the pages still work offline). The report and run log are copied unchanged.
+Simulated data: copied in full (including its run log), because demo mode needs the movement.
 
 Run from the repo root:  python scripts/make_fallback.py
 """
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from dashboard.config import load_config  # noqa: E402
-from dashboard.fetch import build_url, fetch_live  # noqa: E402
+from dashboard.fetch import FetchError, build_url, fetch_live  # noqa: E402
 
 REAL_PRODUCTS = 50
 
@@ -53,6 +53,11 @@ def main() -> None:
     changes.to_csv(target(real["changes"]), index=False, encoding="utf-8-sig")
 
     target(real["report"]).write_bytes(get(real["report"]))
+    # The real run log is copied whole: it describes runs, not products, and is small.
+    try:
+        target(real["run_log"]).write_bytes(get(real["run_log"]))
+    except FetchError as exc:
+        logger.warning("real run log not copied (%s)", exc.reason)
 
     for name, path in cfg.files["simulated"].items():
         target(path).write_bytes(get(path))

@@ -95,3 +95,13 @@ def test_fallback_texts(source: str) -> None:
     assert "Showing bundled snapshot from" in text
     assert "describes the full 300-row run, not the 50-row snapshot" in text
     assert "last scraped" not in text  # never implies live data
+
+
+def test_simulated_quality_shows_fail_run(source: str) -> None:
+    at = run_page("app_pages/quality.py", "simulated")
+    assert "From the simulated run log" in all_text(at)
+    frames = [df.value for df in at.dataframe]
+    run_table = next(f for f in frames if "error_message" in f.columns)
+    assert (run_table["status"] == "FAIL").any()
+    assert run_table["error_message"].str.startswith("[SIMULATED]").any()
+    assert any("Failed run" in e.value and "[SIMULATED]" in e.value for e in at.error)

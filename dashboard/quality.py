@@ -145,7 +145,10 @@ def run_history(
 ) -> RunHistory:
     if run_log is not None and not run_log.empty:
         runs = _label_runs(_from_run_log(run_log))
-        note = "From the pipeline's run log (every run, including failures)."
+        if mode == "simulated":
+            note = "From the simulated run log (every run, including the simulated failure)."
+        else:
+            note = "From the pipeline's run log (every run, including failures)."
         return RunHistory(runs, "run_log", note)
 
     # No run log yet: history.parquet holds only successful runs, so each run_date in it is

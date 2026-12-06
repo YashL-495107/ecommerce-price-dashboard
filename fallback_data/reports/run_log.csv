@@ -1,0 +1,4 @@
+﻿run_date,status,rows_scraped,rows_clean,rows_dropped,duplicates_removed,anomalies_found,PRICE_CHANGE,OUT_OF_STOCK,BACK_IN_STOCK,NEW,REMOVED,failed_checks,duration_seconds,exported_at_utc,started_at,finished_at,error_message
+2026-12-04,PASS,300,300,0,0,0,0,0,0,0,0,,220.12,,2026-12-04T11:44:11Z,2026-12-04T11:47:51Z,
+2026-12-05,PASS,300,300,0,0,0,0,0,0,0,0,,212.34,,2026-12-05T15:34:19Z,2026-12-05T15:37:51Z,
+2026-12-06,PASS,300,300,0,0,0,0,0,0,0,0,,237.13,,2026-12-06T06:57:14Z,2026-12-06T07:01:11Z,

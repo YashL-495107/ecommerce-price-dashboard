@@ -138,3 +138,14 @@ else:
             "error_message": st.column_config.TextColumn("Error (failed runs)", width="large"),
         },
     )
+    failed = runs[runs["status"] == "FAIL"]
+    for run in failed.itertuples():
+        message = str(getattr(run, "error_message", "") or "").strip()
+        checks_failed = str(getattr(run, "failed_checks", "") or "").strip()
+        detail = message or (f"Failed checks: {checks_failed}" if checks_failed else "No details")
+        detail = detail if detail.endswith((".", "!", "?")) else detail + "."
+        st.error(
+            f"**Failed run {run.run_label}.** {detail} Its data was not published; "
+            "the next run was compared with the last good one.",
+            icon=":material/cancel:",
+        )

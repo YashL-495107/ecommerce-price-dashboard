@@ -83,7 +83,12 @@ def test_run_labels_unique_without_start_time(report, history) -> None:
     assert labels.is_unique
 
 
-def test_simulated_note_never_mentions_run_log(report, history) -> None:
+def test_simulated_run_log_note(report, history) -> None:
+    rh = q.run_history(report, history, run_log_frame(), mode="simulated")
+    assert rh.note.startswith("From the simulated run log")
+
+
+def test_history_notes_without_run_log(report, history) -> None:
     rh = q.run_history(report, history, None, mode="simulated")
     assert "run log" not in rh.note.lower()
     real = q.run_history(report, history, None, mode="real")

@@ -105,3 +105,13 @@ def test_simulated_rows_in_real_feed_are_reported(cfg) -> None:
     latest["is_simulated"] = True
     bundle = load_bundle("real", cfg, getter(file_map(paths, latest=csv_bytes(latest))), failing)
     assert any("marked is_simulated=true" in n for n in bundle.notes)
+
+
+def test_run_log_comes_from_fallback_when_falling_back(cfg) -> None:
+    paths = cfg.files["real"]
+    log = pd.DataFrame({"run_date": ["2026-12-01"], "status": ["PASS"]})
+    snapshot = file_map(paths)
+    snapshot[paths["run_log"]] = csv_bytes(log)
+    bundle = load_bundle("real", cfg, failing, getter(snapshot))
+    assert bundle.source == "fallback"
+    assert bundle.run_log is not None and len(bundle.run_log) == 1

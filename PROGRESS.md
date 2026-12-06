@@ -30,6 +30,8 @@
 - Final report delivered.
 - Polish after deploy: run history caption is mode-aware (real + run log: "From the pipeline's run log (every run, including failures)"; simulated never mentions the run log); empty-values chart ticks at 0/25/50/75/100; run-log table has readable column names and blank cells instead of "None". Verified real mode reads reports/run_log.csv live: 3 PASS runs (2026-12-04, 12-05, 12-06).
 
+- Sample 1's new demo replay wired in: simulated run history reads `sample_output/simulated/reports/run_log_SIMULATED.csv` (6 runs, 2026-12-04 a simulated selector_health FAIL). Failed runs get a red callout with the full error message under the table. Fallback snapshot rebuilt 2026-12-06 (now includes both run logs). Screenshots retaken: data_quality_simulated (new), price_movement_simulated and stock_alerts_simulated (the old 11-29/30 data is gone). 85 tests pass, 1 skipped by design.
+
 ## Decisions
 - Run history uses `run_log.csv` when present (only `run_date` + `status` required; row count read from `rows_clean`, `rows` or `rows_scraped`). Until then: history.parquet (successful runs only) + latest report, labelled as such.
 - Altair for charts: Streamlit already depends on it, so it adds no install weight.
@@ -59,8 +61,10 @@
 - Stock caption corrected: LOW_STOCK is set by sample 1 (5 or fewer units), not by the website.
 - Marketing load-time claims say "in local tests", because they weren't measured on Streamlit Cloud.
 - Couldn't verify the live app from the cloud session: its network proxy blocks ecommerce-price-dashboard.streamlit.app. The user's own verification is the record.
+- The run log is read from the same source as the other files (live with live, snapshot with snapshot), so run history always matches the data on screen.
+- Failed runs get a full-width callout because the error message is too long for a table cell.
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- Merge this branch (run-history polish) into main; Streamlit Cloud redeploys automatically.
+- Review and merge the PR; Streamlit Cloud redeploys automatically.
 - Replace the GitHub hire-me link with Upwork/Fiverr once those profiles exist (TODO comment in README).

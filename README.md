@@ -28,6 +28,10 @@ Portfolio sample 3 of 3. It sits on top of [sample 1](https://github.com/YashL-4
 |---|---|
 | ![Categories](docs/screenshots/categories_real.png) | ![Fallback](docs/screenshots/fallback_banner.png) |
 
+| Data quality (simulated demo): what a failed run looks like |
+|---|
+| ![Data quality with a simulated failed run](docs/screenshots/data_quality_simulated.png) |
+
 ---
 
 ## What it shows
@@ -47,7 +51,7 @@ The sidebar holds the data mode (real or simulated), filters (category, price, s
 
 The source, [books.toscrape.com](https://books.toscrape.com), is a public practice site for scrapers. Its prices and stock **never change**, so the real data shows 0 price changes and everything in stock. That's the truth, and the dashboard says so instead of drawing empty charts.
 
-To show what the dashboard does on a shop whose prices move, sample 1 also publishes a **simulated** copy of the real data with random changes applied. In simulated mode every page carries a yellow **SIMULATED DATA** banner, and downloaded files end in `_SIMULATED`.
+To show what the dashboard does on a shop whose prices move, sample 1 also publishes a **simulated** copy of the real data with random changes applied. The simulated set also includes one failed day (a simulated site redesign that breaks the price selector), so the Data quality page can show what a red run looks like. In simulated mode every page carries a yellow **SIMULATED DATA** banner, downloaded files end in `_SIMULATED`, and simulated error messages start with `[SIMULATED]`.
 
 ---
 
@@ -75,7 +79,7 @@ flowchart TD
    | `data/history.parquet` | price movement, price history, products per run |
    | `data/changes_latest.csv` | price changes and stock events in the latest run |
    | `reports/latest.json` | the Data quality page and last run status |
-   | `reports/run_log.csv` | run history including failed runs (used when present) |
+   | `reports/run_log.csv` | run history including failed runs (simulated mode: `run_log_SIMULATED.csv`) |
 
 3. **Cache:** each download is kept for 1 hour, so new data appears within an hour of sample 1's run with no redeploy. **Refresh data** fetches immediately.
 4. **Contract check:** every file is checked for the expected columns. If sample 1 ever changes its format, the app names the missing columns instead of crashing.
