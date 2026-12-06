@@ -83,8 +83,8 @@ def money_column(label: str) -> st.column_config.NumberColumn:
     return st.column_config.NumberColumn(label, format="£%.2f")
 
 
-def pct_column(label: str) -> st.column_config.NumberColumn:
-    return st.column_config.NumberColumn(label, format="%.1f%%")
+def pct_column(label: str, signed: bool = False) -> st.column_config.NumberColumn:
+    return st.column_config.NumberColumn(label, format="%+.1f%%" if signed else "%.1f%%")
 
 
 def date_column(label: str) -> st.column_config.DateColumn:
