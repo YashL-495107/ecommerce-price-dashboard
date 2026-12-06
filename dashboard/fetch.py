@@ -39,6 +39,8 @@ def fetch_live(url: str, timeout: float) -> bytes:
         raise FetchError(url, f"HTTP {exc.code}", status=exc.code) from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         reason = getattr(exc, "reason", exc)
+        if isinstance(reason, FileNotFoundError):  # file:// URLs (tests): treat like a 404
+            raise FetchError(url, "HTTP 404", status=404) from exc
         raise FetchError(url, f"network error: {reason}") from exc
     if not data:
         raise FetchError(url, "empty response")

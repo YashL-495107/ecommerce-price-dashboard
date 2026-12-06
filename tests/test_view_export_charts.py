@@ -1,0 +1,55 @@
+import io
+
+import pandas as pd
+
+from dashboard import charts, quality, transforms
+from dashboard.export import export_filename, to_excel_csv
+from dashboard.filters import Filters
+from dashboard.loaders import DataBundle
+from dashboard.view import build_view
+
+NOW = pd.Timestamp("2026-12-03T10:00:00Z")
+
+
+def bundle(latest, history, changes, report, mode="real") -> DataBundle:
+    return DataBundle(mode, "live", latest, history, changes, report)
+
+
+def test_build_view_unfiltered_keeps_everything(latest, history, changes, report) -> None:
+    v = build_view(bundle(latest, history, changes, report), Filters(), NOW, 36)
+    assert len(v.latest) == 3 and len(v.history) == len(history) and len(v.changes) == 2
+    assert not v.is_filtered and v.is_real and not v.is_fallback
+
+
+def test_build_view_filters_history_and_changes(latest, history, changes, report) -> None:
+    v = build_view(
+        bundle(latest, history, changes, report), Filters(categories=("Poetry",)), NOW, 36
+    )
+    assert set(v.history["product_id"]) == {"A"}
+    assert v.changes["product_id"].tolist() == ["A"]
+
+
+def test_export_has_bom_and_round_trips(latest) -> None:
+    data = to_excel_csv(latest)
+    assert data.startswith("﻿".encode())
+    back = pd.read_csv(io.BytesIO(data), encoding="utf-8-sig")
+    assert len(back) == len(latest)
+    assert back["run_date"].iloc[0] == "2026-12-03"
+
+
+def test_export_filename_marks_simulated() -> None:
+    day = pd.Timestamp("2026-12-03")
+    assert export_filename("real", day) == "products_2026-12-03.csv"
+    assert export_filename("simulated", day) == "products_2026-12-03_SIMULATED.csv"
+
+
+def test_every_chart_builds(latest, history, report) -> None:
+    specs = [
+        charts.products_per_run_chart(transforms.products_per_run(history)),
+        charts.null_rate_chart(quality.null_rate_frame(report)),
+        charts.run_history_chart(quality.run_history(report, history, None).runs),
+        charts.price_history_chart(transforms.price_history(history, "A")),
+        charts.category_price_chart(latest),
+    ]
+    for chart in specs:
+        assert chart.to_dict()  # raises if the spec is invalid

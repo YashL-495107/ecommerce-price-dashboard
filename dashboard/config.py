@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -37,7 +38,8 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
         fallback_dir = path.parent / fallback_dir
     cache = raw.get("cache", {})
     return Config(
-        base_url=raw["source"]["base_url"].rstrip("/"),
+        # DASHBOARD_BASE_URL overrides the source, e.g. file:///... for offline tests.
+        base_url=os.environ.get("DASHBOARD_BASE_URL", raw["source"]["base_url"]).rstrip("/"),
         timeout_seconds=float(raw["source"].get("timeout_seconds", 10)),
         files=files,
         fallback_dir=fallback_dir,
