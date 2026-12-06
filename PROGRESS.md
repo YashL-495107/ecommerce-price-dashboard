@@ -1,5 +1,11 @@
 # Progress
 
+## Status: COMPLETE (2026-12-06)
+Sample 3 is live at https://ecommerce-price-dashboard.streamlit.app/ and every Definition-of-done item in BRIEF.md section 7 is met:
+deployed, refreshes daily without redeploy (within the 1 h cache), works in both modes (real explains empty states, simulated always labelled),
+survives failed fetches with the fallback banner, tests + CI green (ruff + pytest on 3.11 and 3.13), README and marketing files written.
+All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was skipped at the user's request.
+
 ## Done
 - Step 1 checks (2026-12-05): raw.githubusercontent.com reachable; all contract files return 200 except `reports/run_log.csv` (404).
 - Plan approved, with additions: no stale warning in simulated mode; fallback freshness text; clamp the N-days slider; README note on app sleep.
@@ -66,5 +72,8 @@
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- Review and merge the PR; Streamlit Cloud redeploys automatically.
-- Replace the GitHub hire-me link with Upwork/Fiverr once those profiles exist (TODO comment in README).
+- Nothing required. Optional follow-ups, only if the user asks:
+  - Replace the GitHub hire-me link with Upwork/Fiverr once those profiles exist (TODO comment in README).
+  - Record the 60-second demo video (marketing/demo_script.md) and replace screenshots with a GIF if wanted.
+  - Ideas from the final report: a "days since last FAIL" KPI and failure/staleness alerts; refresh fallback_data/ periodically (re-run scripts/make_fallback.py).
+- If sample 1 changes its output contract, update dashboard/contract.py and config.yaml, then rebuild fallback_data/.
