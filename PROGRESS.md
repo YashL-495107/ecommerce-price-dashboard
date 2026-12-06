@@ -17,6 +17,9 @@
   - AppTest smoke test: every page x both modes x live/offline, plus the demo switch button, slider clamp and fallback texts. 79 tests total (78 pass; 1 fallback-only test is skipped in the live variant).
   - Every page checked visually in a real browser (Playwright screenshots).
 
+- Deployed by the user on Streamlit Community Cloud from `main` (PR #1 merged). User verified: sidebar date matches latest.json, row counts match, simulated banner shows.
+- Hire-me link filled in (GitHub profile, with a TODO comment for Upwork/Fiverr).
+- Weekly summary export: skipped at the user's request.
 - Phase 3 (docs) complete, except the deploy itself (the user does it) and the optional weekly summary (waiting for OK):
   - `README.md`: pitch, live URL placeholder, free-tier sleep note, screenshots, Mermaid diagram (top-down), data flow, PowerShell run steps, "how I'd build this on your data", data & ethics, "Hire me" placeholder.
   - `docs/DEPLOY.md`: exact Streamlit Community Cloud clicks, main file `app.py`, Python 3.13, how to verify live data.
@@ -55,7 +58,5 @@
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- User: review Phase 3, then deploy with docs/DEPLOY.md (needs a PR from this branch merged into main first).
-- After deploy: replace `<LIVE_URL>` in README.md and marketing/ files, and `<HIRE_ME_LINK>` in README.md.
-- Optional (only with the user's OK): "Weekly summary" Markdown export button.
-- Final report in the BRIEF section 7 format.
+- Replace `<LIVE_URL>` in README.md and marketing/ (upwork_portfolio, linkedin_post, fiverr_gig) once the user sends the real Streamlit URL.
+- After sample 1's run_log.csv appears: check the Data quality run history switches to "From the pipeline's run log".

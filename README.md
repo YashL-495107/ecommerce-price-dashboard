@@ -158,4 +158,4 @@ Typical delivery: a hosted dashboard, its source code, and a short handover vide
 
 I build Python data pipelines (scraping, cleaning, delivery to CSV, Google Sheets or an API) and dashboards on top of them.
 
-**Contact / hire me:** `<HIRE_ME_LINK>`
+**Contact / hire me:** https://github.com/YashL-495107 <!-- TODO: Upwork/Fiverr link -->
