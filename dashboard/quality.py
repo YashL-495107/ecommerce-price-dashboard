@@ -9,8 +9,14 @@ import pandas as pd
 
 from dashboard.contract import EXPECTED_EMPTY_FIELDS
 
-# run_log.csv may name its row count differently; use the first of these that exists.
+# run_log.csv (sample 1, 18 columns). Only run_date + status are required; the rest are
+# shown when present. Change-count columns (PRICE_CHANGE, ...) are deliberately NOT used: on
+# FAIL rows they describe a rejected run, not real price/stock events.
 RUN_LOG_ROW_COLUMNS: tuple[str, ...] = ("rows_clean", "rows", "rows_scraped")
+RUN_LOG_DISPLAY_COLUMNS: tuple[str, ...] = (
+    "started_at", "rows_scraped", "rows_dropped", "duplicates_removed", "anomalies_found",
+    "failed_checks", "duration_seconds", "error_message",
+)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -87,21 +93,55 @@ def checks_table(report: dict[str, Any]) -> pd.DataFrame:
 
 @dataclass(frozen=True)
 class RunHistory:
-    runs: pd.DataFrame  # run_date, status, rows
+    runs: pd.DataFrame  # run_date, run_label, status, rows, [+ run-log detail columns]
     source: str  # "run_log" or "history"
     note: str
+
+
+def _label_runs(runs: pd.DataFrame) -> pd.DataFrame:
+    """A unique x-axis label per run: the start time when known (several runs a day are
+    possible), otherwise the run date."""
+    dates = runs["run_date"].dt.strftime("%Y-%m-%d")
+    if "started_at" in runs.columns:
+        started = pd.to_datetime(runs["started_at"], errors="coerce", utc=True)
+        label = started.dt.strftime("%Y-%m-%d %H:%M").fillna(dates)
+    else:
+        label = dates
+    runs = runs.assign(run_label=label)
+    dupes = runs["run_label"].duplicated(keep=False)
+    if dupes.any():  # still ambiguous: number them
+        n = runs.groupby("run_label").cumcount() + 1
+        runs.loc[dupes, "run_label"] = runs.loc[dupes, "run_label"] + " #" + n[dupes].astype(str)
+    return runs
+
+
+def _from_run_log(run_log: pd.DataFrame) -> pd.DataFrame:
+    row_col = next((c for c in RUN_LOG_ROW_COLUMNS if c in run_log.columns), None)
+    runs = pd.DataFrame(
+        {
+            "run_date": run_log["run_date"],
+            "status": run_log["status"],
+            "rows": pd.to_numeric(run_log[row_col], errors="coerce") if row_col else pd.NA,
+        }
+    )
+    for col in RUN_LOG_DISPLAY_COLUMNS:
+        if col in run_log.columns:
+            runs[col] = run_log[col]
+    if "error_message" in runs.columns:
+        # Errors only make sense on FAIL rows; keep PASS rows clean.
+        msg = runs["error_message"].astype("string").fillna("")
+        runs["error_message"] = msg.where(runs["status"] == "FAIL", "")
+    sort_cols = ["run_date", "started_at"] if "started_at" in runs.columns else ["run_date"]
+    return runs.sort_values(sort_cols, kind="stable").reset_index(drop=True)
 
 
 def run_history(
     report: dict[str, Any], history: pd.DataFrame, run_log: pd.DataFrame | None
 ) -> RunHistory:
     if run_log is not None and not run_log.empty:
-        row_col = next((c for c in RUN_LOG_ROW_COLUMNS if c in run_log.columns), None)
-        rows = pd.to_numeric(run_log[row_col], errors="coerce") if row_col else pd.NA
-        runs = pd.DataFrame(
-            {"run_date": run_log["run_date"], "status": run_log["status"], "rows": rows}
-        )
-        return RunHistory(runs.reset_index(drop=True), "run_log", "From the pipeline's run log.")
+        runs = _label_runs(_from_run_log(run_log))
+        note = "From the pipeline's run log: one row per run, including failed runs."
+        return RunHistory(runs, "run_log", note)
 
     # No run log yet: history.parquet holds only successful runs, so each run_date in it is
     # a PASS. The only FAIL we can know about is the latest report's.
@@ -121,6 +161,6 @@ def run_history(
     runs = per_run.sort_values("run_date")[["run_date", "status", "rows"]].reset_index(drop=True)
     note = (
         "Built from successful runs in history.parquet plus the latest report. "
-        "Earlier failed runs aren't recorded until the pipeline publishes a run log."
+        "Earlier failed runs will appear once the pipeline's run log is published."
     )
-    return RunHistory(runs, "history", note)
+    return RunHistory(_label_runs(runs), "history", note)
