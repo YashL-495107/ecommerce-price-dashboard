@@ -28,6 +28,7 @@
 - Placeholders filled: live URL in README, DEPLOY.md and marketing/; hire-me link = GitHub profile with a TODO comment for Upwork/Fiverr.
 - Weekly summary export: skipped at the user's request.
 - Final report delivered.
+- Polish after deploy: run history caption is mode-aware (real + run log: "From the pipeline's run log (every run, including failures)"; simulated never mentions the run log); empty-values chart ticks at 0/25/50/75/100; run-log table has readable column names and blank cells instead of "None". Verified real mode reads reports/run_log.csv live: 3 PASS runs (2026-12-04, 12-05, 12-06).
 
 ## Decisions
 - Run history uses `run_log.csv` when present (only `run_date` + `status` required; row count read from `rows_clean`, `rows` or `rows_scraped`). Until then: history.parquet (successful runs only) + latest report, labelled as such.
@@ -61,6 +62,5 @@
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- Merge this branch (placeholders filled) into main.
+- Merge this branch (run-history polish) into main; Streamlit Cloud redeploys automatically.
 - Replace the GitHub hire-me link with Upwork/Fiverr once those profiles exist (TODO comment in README).
-- Once sample 1 publishes reports/run_log.csv, check the Data quality run history switches to "From the pipeline's run log".

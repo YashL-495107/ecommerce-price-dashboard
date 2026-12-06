@@ -110,7 +110,7 @@ else:
 
 # ---------- run history ----------
 st.subheader("Run history")
-history = quality.run_history(report, view.bundle.history, view.bundle.run_log)
+history = quality.run_history(report, view.bundle.history, view.bundle.run_log, mode=view.mode)
 st.caption(history.note)
 runs = history.runs
 if runs.empty:
@@ -129,6 +129,12 @@ else:
             "status": "Status",
             "rows": st.column_config.NumberColumn("Clean rows", format="%d"),
             "started_at": "Started (UTC)",
+            "rows_scraped": st.column_config.NumberColumn("Scraped", format="%d"),
+            "rows_dropped": st.column_config.NumberColumn("Dropped", format="%d"),
+            "duplicates_removed": st.column_config.NumberColumn("Duplicates", format="%d"),
+            "anomalies_found": st.column_config.NumberColumn("Anomalies", format="%d"),
+            "failed_checks": "Failed checks",
+            "duration_seconds": st.column_config.NumberColumn("Duration (s)", format="%.0f"),
             "error_message": st.column_config.TextColumn("Error (failed runs)", width="large"),
         },
     )

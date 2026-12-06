@@ -56,7 +56,7 @@ def run_log_frame() -> pd.DataFrame:
             "rows_scraped": [120, 300, 300],
             "rows_clean": [100, 300, 300],
             "PRICE_CHANGE": [180, 0, 0],  # rejected run: must not be used
-            "failed_checks": ["row_count", "", ""],
+            "failed_checks": ["row_count", None, None],
             "started_at": ["2026-12-02T06:17:00Z", "2026-12-01T06:17:00Z", "2026-12-02T09:00:00Z"],
             "error_message": ["crash: timeout", "", "stale text on a PASS row"],
         }
@@ -66,12 +66,14 @@ def run_log_frame() -> pd.DataFrame:
 def test_run_history_prefers_run_log(report, history) -> None:
     rh = q.run_history(report, history, run_log_frame())
     assert rh.source == "run_log"
+    assert rh.note == "From the pipeline's run log (every run, including failures)."
     assert rh.runs["status"].tolist() == ["PASS", "FAIL", "PASS"]  # by date, then start time
     assert rh.runs["rows"].tolist() == [300, 100, 300]
     assert rh.runs["run_label"].tolist() == [
         "2026-12-01 06:17", "2026-12-02 06:17", "2026-12-02 09:00",
     ]  # fmt: skip
     assert rh.runs["error_message"].tolist() == ["", "crash: timeout", ""]
+    assert rh.runs["failed_checks"].tolist() == ["", "row_count", ""]
     assert "PRICE_CHANGE" not in rh.runs.columns
 
 
@@ -79,3 +81,10 @@ def test_run_labels_unique_without_start_time(report, history) -> None:
     log = run_log_frame().drop(columns=["started_at"])
     labels = q.run_history(report, history, log).runs["run_label"]
     assert labels.is_unique
+
+
+def test_simulated_note_never_mentions_run_log(report, history) -> None:
+    rh = q.run_history(report, history, None, mode="simulated")
+    assert "run log" not in rh.note.lower()
+    real = q.run_history(report, history, None, mode="real")
+    assert "run log" not in real.note.lower()  # no promise about a file that now exists
