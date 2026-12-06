@@ -9,6 +9,13 @@
   - `dashboard/`: config, fetch, contract, loaders, filters, transforms, quality, freshness, formatting, cache.
   - `fallback_data/` snapshot (50 real products + full simulated set), built by `scripts/make_fallback.py`.
   - 43 pytest tests, ruff clean. CI workflow (ruff + pytest on Python 3.11 and 3.13).
+- Phase 2 (pages) complete:
+  - Run history reads sample 1's run_log.csv format (18 columns; several runs a day; error_message shown for FAIL rows only).
+  - `app.py` shell: mode toggle, filters, freshness line, stale warning, Refresh, banners on every page.
+  - Pages in `app_pages/`: Overview, Data quality, Price movement, Stock alerts, Categories, Download.
+  - Chart builders in `dashboard/charts.py`, view builder in `dashboard/view.py`, CSV export in `dashboard/export.py`.
+  - AppTest smoke test: every page x both modes x live/offline, plus the demo switch button, slider clamp and fallback texts. 82 tests total.
+  - Every page checked visually in a real browser (Playwright screenshots).
 
 ## Decisions
 - Run history uses `run_log.csv` when present (only `run_date` + `status` required; row count read from `rows_clean`, `rows` or `rows_scraped`). Until then: history.parquet (successful runs only) + latest report, labelled as such.
@@ -25,7 +32,17 @@
 - Price movers compare the latest run with the last run on or before (latest − N days); N is clamped to available history.
 - Fallback report is copied unchanged, so its row counts describe the full run, not the 50-row extract (noted in fallback_data/README.md).
 - Real-mode rows marked `is_simulated=true` (shouldn't happen) are reported as a warning note.
+- Run-log change counts (PRICE_CHANGE etc.) are never used: on FAIL rows they describe a rejected run.
+- Run history labels each run by started_at (several runs a day are possible).
+- KPI label "% available (in stock + low stock)", as the user asked, so the definition is visible.
+- In fallback mode the quality page says its report describes the full run, not the 50-row snapshot.
+- Pages live in `app_pages/`, not `pages/`, so Streamlit's old auto-discovery of `pages/` can't interfere with st.navigation.
+- Category box plot only shows categories with 3+ books; a "box" of one book is misleading. Small ones stay in the table, with a count.
+- Drops and rises tables are stacked full width: side by side, the Change column got cut off.
+- `client.showErrorDetails = "none"`: a visitor never sees a traceback; details go to the server log.
+- `DASHBOARD_BASE_URL` env var overrides the source (tests use a file:// URL to the snapshot, so they never touch the network).
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- Phase 2: app shell (sidebar: mode, filters, freshness, refresh, banners), then pages in order: Overview → Data quality → Price movement → Stock alerts → Categories → Download; then the AppTest smoke test.
+- STOP: wait for the user's OK before Phase 3 (deploy steps), as CLAUDE.md requires.
+- Phase 3: Streamlit Community Cloud deploy steps, README (with the "free apps sleep" note), screenshots, marketing/ files.
