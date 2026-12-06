@@ -1,5 +1,7 @@
 # Deploy to Streamlit Community Cloud
 
+Live app: https://ecommerce-price-dashboard.streamlit.app/
+
 About 10 minutes, free. You need the GitHub account that owns this repo.
 
 ## 0. Before you start

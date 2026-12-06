@@ -17,7 +17,7 @@ One honest detail: the source (books.toscrape.com) is a practice site whose pric
 **Result**
 A live dashboard that refreshes itself after each daily scrape, with no redeploy. In local tests it loads in about 3 seconds cold and about 1 second from cache. Its data-quality page shows the checks behind every number.
 
-Live demo: <LIVE_URL>
+Live demo: https://ecommerce-price-dashboard.streamlit.app/
 Code: https://github.com/YashL-495107/ecommerce-price-dashboard
 
 If you have data that should be answering questions and isn't, I'd be glad to talk.
