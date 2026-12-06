@@ -1,0 +1,28 @@
+# Where the dashboard reads data from: sample 1's public repo (raw files on GitHub).
+source:
+  base_url: https://raw.githubusercontent.com/YashL-495107/e-commerce-scraper/main
+  timeout_seconds: 10
+
+# File paths inside sample 1, per data mode. The fallback snapshot in
+# fallback_data/ mirrors these same paths.
+files:
+  real:
+    latest: data/latest.csv
+    history: data/history.parquet
+    changes: data/changes_latest.csv
+    report: reports/latest.json
+    run_log: reports/run_log.csv   # optional: used only when sample 1 publishes it
+  simulated:
+    latest: sample_output/simulated/latest_SIMULATED.csv
+    history: sample_output/simulated/history_SIMULATED.parquet
+    changes: sample_output/simulated/changes_latest_SIMULATED.csv
+    report: sample_output/simulated/reports/latest_SIMULATED.json
+
+fallback_dir: fallback_data
+
+cache:
+  live_ttl_seconds: 3600     # how long a successful download is reused
+  retry_after_seconds: 300   # after a failed download, try live again this soon
+
+stale_after_hours: 36
+currency_symbol: "£"

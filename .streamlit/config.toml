@@ -1,0 +1,9 @@
+[theme]
+base = "light"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+# Never show a Python traceback to visitors; details still go to the server log.
+showErrorDetails = "none"
