@@ -98,8 +98,14 @@ def price_history_chart(history: pd.DataFrame, currency_symbol: str = "£") -> a
     return (line + points).properties(height=260)
 
 
-def category_price_chart(latest: pd.DataFrame, currency_symbol: str = "£") -> alt.Chart:
+def category_price_chart(
+    latest: pd.DataFrame, currency_symbol: str = "£", min_products: int = 1
+) -> alt.Chart:
+    """Box plot per category. Categories with fewer than `min_products` priced books are left
+    out (a box of one or two books says nothing about spread)."""
     data = latest.dropna(subset=["price"])[["category", "price"]]
+    counts = data["category"].value_counts()
+    data = data[data["category"].isin(counts[counts >= min_products].index)]
     order = data.groupby("category")["price"].median().sort_values(ascending=False).index.tolist()
     return (
         alt.Chart(data)

@@ -55,9 +55,11 @@ def show_banners(view: View) -> None:
     if bundle.mode == "simulated":
         st.warning(SIMULATED_BANNER, icon=":material/science:")
     if bundle.source == "fallback":
+        snapshot_date = bundle.latest["run_date"].max()
         st.error(
-            f"**Live data unavailable.** {view.freshness.text}. "
-            "The numbers below come from a small snapshot bundled with the app.",
+            "**Live data unavailable.** The numbers below come from a small snapshot "
+            f"bundled with the app, taken {snapshot_date:%Y-%m-%d}. "
+            "Live data is retried every few minutes.",
             icon=":material/cloud_off:",
         )
         with st.expander("Why live data couldn't be used"):

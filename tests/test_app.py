@@ -67,3 +67,31 @@ def test_page_renders(page: str, mode: str, source: str) -> None:
         assert "live data unavailable" in text
     else:
         assert "Live data unavailable" not in text
+
+
+# ---------- specific behaviours ----------
+
+
+def test_switch_button_moves_to_simulated(source: str) -> None:
+    at = run_page(PAGES[0], "real")
+    buttons = [b for b in at.button if b.label == "Switch to simulated demo"]
+    assert buttons, "real mode should offer the demo when nothing changed"
+    buttons[0].click()
+    at.run()
+    assert not at.exception
+    assert SIM_TEXT in all_text(at)
+
+
+def test_movement_slider_is_clamped(source: str) -> None:
+    at = run_page("app_pages/movement.py", "simulated")
+    assert "days of history available" in all_text(at)  # default 7 > 5 days of sim history
+
+
+def test_fallback_texts(source: str) -> None:
+    if source != "offline":
+        pytest.skip("fallback only")
+    at = run_page("app_pages/quality.py", "real")
+    text = all_text(at)
+    assert "Showing bundled snapshot from" in text
+    assert "describes the full 300-row run, not the 50-row snapshot" in text
+    assert "last scraped" not in text  # never implies live data
