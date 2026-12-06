@@ -47,7 +47,7 @@ def null_rate_chart(null_rates: pd.DataFrame) -> alt.Chart:
                 scale=alt.Scale(
                     domain=["Scraped field", "Not published by source site"], range=[BLUE, MUTED]
                 ),
-                legend=alt.Legend(orient="top"),
+                legend=alt.Legend(orient="top", labelLimit=0),
             ),
             tooltip=[
                 alt.Tooltip("field:N", title="Field"),
@@ -55,14 +55,14 @@ def null_rate_chart(null_rates: pd.DataFrame) -> alt.Chart:
                 alt.Tooltip("kind:N", title="Type"),
             ],
         )
-        .properties(height=max(160, 22 * len(data)))
+        .properties(height=alt.Step(24))
     )
 
 
 def run_history_chart(runs: pd.DataFrame) -> alt.Chart:
     return (
         alt.Chart(runs)
-        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, size=36)
         .encode(
             x=alt.X("run_label:O", title="Run", sort=None, axis=alt.Axis(labelAngle=-30)),
             y=alt.Y("rows:Q", title="Clean rows"),
@@ -108,5 +108,5 @@ def category_price_chart(latest: pd.DataFrame, currency_symbol: str = "£") -> a
             y=alt.Y("category:N", sort=order, title=None),
             x=alt.X("price:Q", title=f"Price ({currency_symbol})"),
         )
-        .properties(height=max(160, 20 * len(order)))
+        .properties(height=alt.Step(20))
     )
