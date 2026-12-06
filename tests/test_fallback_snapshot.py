@@ -22,3 +22,11 @@ def test_snapshot_loads_offline(cfg, mode) -> None:
 def test_real_snapshot_is_small(cfg) -> None:
     bundle = load_bundle("real", cfg, offline, lambda p: read_fallback(cfg.fallback_dir, p))
     assert len(bundle.latest) <= 50
+
+
+def test_simulated_snapshot_has_run_log_with_fail_day(cfg) -> None:
+    bundle = load_bundle("simulated", cfg, offline, lambda p: read_fallback(cfg.fallback_dir, p))
+    assert bundle.run_log is not None
+    fails = bundle.run_log[bundle.run_log["status"] == "FAIL"]
+    assert len(fails) >= 1
+    assert fails["error_message"].astype(str).str.startswith("[SIMULATED]").all()

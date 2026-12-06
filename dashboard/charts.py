@@ -40,7 +40,12 @@ def null_rate_chart(null_rates: pd.DataFrame) -> alt.Chart:
         .mark_bar(color=BLUE, cornerRadiusEnd=4)
         .encode(
             y=alt.Y("field:N", sort=None, title=None),
-            x=alt.X("null_pct:Q", title="Empty values (%)", scale=alt.Scale(domain=[0, 100])),
+            x=alt.X(
+                "null_pct:Q",
+                title="Empty values (%)",
+                scale=alt.Scale(domain=[0, 100]),
+                axis=alt.Axis(values=[0, 25, 50, 75, 100]),
+            ),
             color=alt.Color(
                 "kind:N",
                 title=None,

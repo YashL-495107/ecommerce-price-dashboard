@@ -17,6 +17,7 @@ files:
     history: sample_output/simulated/history_SIMULATED.parquet
     changes: sample_output/simulated/changes_latest_SIMULATED.csv
     report: sample_output/simulated/reports/latest_SIMULATED.json
+    run_log: sample_output/simulated/reports/run_log_SIMULATED.csv   # optional, like the real one
 
 fallback_dir: fallback_data
 

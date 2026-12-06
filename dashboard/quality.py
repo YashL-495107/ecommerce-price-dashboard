@@ -127,6 +127,8 @@ def _from_run_log(run_log: pd.DataFrame) -> pd.DataFrame:
     for col in RUN_LOG_DISPLAY_COLUMNS:
         if col in run_log.columns:
             runs[col] = run_log[col]
+    if "failed_checks" in runs.columns:
+        runs["failed_checks"] = runs["failed_checks"].astype("string").fillna("")
     if "error_message" in runs.columns:
         # Errors only make sense on FAIL rows; keep PASS rows clean.
         msg = runs["error_message"].astype("string").fillna("")
@@ -136,11 +138,17 @@ def _from_run_log(run_log: pd.DataFrame) -> pd.DataFrame:
 
 
 def run_history(
-    report: dict[str, Any], history: pd.DataFrame, run_log: pd.DataFrame | None
+    report: dict[str, Any],
+    history: pd.DataFrame,
+    run_log: pd.DataFrame | None,
+    mode: str = "real",
 ) -> RunHistory:
     if run_log is not None and not run_log.empty:
         runs = _label_runs(_from_run_log(run_log))
-        note = "From the pipeline's run log: one row per run, including failed runs."
+        if mode == "simulated":
+            note = "From the simulated run log (every run, including the simulated failure)."
+        else:
+            note = "From the pipeline's run log (every run, including failures)."
         return RunHistory(runs, "run_log", note)
 
     # No run log yet: history.parquet holds only successful runs, so each run_date in it is
@@ -159,8 +167,11 @@ def run_history(
         )
         per_run = pd.concat([per_run, fail], ignore_index=True)
     runs = per_run.sort_values("run_date")[["run_date", "status", "rows"]].reset_index(drop=True)
-    note = (
-        "Built from successful runs in history.parquet plus the latest report. "
-        "Earlier failed runs will appear once the pipeline's run log is published."
-    )
+    if mode == "simulated":
+        note = "One bar per day in the simulated history."
+    else:
+        note = (
+            "Built from successful runs in history.parquet plus the latest report, "
+            "so earlier failed runs aren't shown."
+        )
     return RunHistory(_label_runs(runs), "history", note)

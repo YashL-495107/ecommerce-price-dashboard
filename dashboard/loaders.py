@@ -163,11 +163,13 @@ def _load_required(
 
 
 def _load_run_log(path: str | None, get_bytes: GetBytes) -> tuple[pd.DataFrame | None, str | None]:
-    """Optional file. Absent (404) is normal until sample 1 publishes it."""
+    """Optional file. Absent (404, or not in the snapshot) just means "no run log"."""
     if not path:
         return None, None
     try:
         df = read_csv_bytes(get_bytes(path))
+    except FileNotFoundError:
+        return None, None
     except FetchError as exc:
         if exc.status == 404:
             return None, None
@@ -192,12 +194,13 @@ def load_bundle(mode: Mode, cfg: Config, live_get: GetBytes, fallback_get: GetBy
         if parsed is None:
             raise DataUnavailableError(problems + fallback_problems)
 
+    # The run log comes from the same place as the other files, so the run history always
+    # matches the data on screen (live with live, snapshot with snapshot).
     notes: list[str] = []
-    run_log = None
-    if source == "live":
-        run_log, note = _load_run_log(paths.get("run_log"), live_get)
-        if note:
-            notes.append(note)
+    run_log_get = live_get if source == "live" else fallback_get
+    run_log, note = _load_run_log(paths.get("run_log"), run_log_get)
+    if note:
+        notes.append(note)
 
     bundle = DataBundle(
         mode=mode,

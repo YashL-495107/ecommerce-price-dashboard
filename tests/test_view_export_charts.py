@@ -43,6 +43,11 @@ def test_export_filename_marks_simulated() -> None:
     assert export_filename("simulated", day) == "products_2026-12-03_SIMULATED.csv"
 
 
+def test_null_rate_axis_ticks_every_25(report) -> None:
+    spec = charts.null_rate_chart(quality.null_rate_frame(report)).to_dict()
+    assert spec["encoding"]["x"]["axis"]["values"] == [0, 25, 50, 75, 100]
+
+
 def test_every_chart_builds(latest, history, report) -> None:
     specs = [
         charts.products_per_run_chart(transforms.products_per_run(history)),
