@@ -24,6 +24,11 @@
   - `marketing/`: upwork_portfolio.md, fiverr_gig.md, linkedin_post.md, demo_script.md.
   - Measured load time locally: about 3.2 s cold (live fetch), 1.3 s cached.
 
+- Deployed by the user (PR #1 merged): https://ecommerce-price-dashboard.streamlit.app/ — user verified sidebar date = latest.json run_date, row counts match, simulated banner shows.
+- Placeholders filled: live URL in README, DEPLOY.md and marketing/; hire-me link = GitHub profile with a TODO comment for Upwork/Fiverr.
+- Weekly summary export: skipped at the user's request.
+- Final report delivered.
+
 ## Decisions
 - Run history uses `run_log.csv` when present (only `run_date` + `status` required; row count read from `rows_clean`, `rows` or `rows_scraped`). Until then: history.parquet (successful runs only) + latest report, labelled as such.
 - Altair for charts: Streamlit already depends on it, so it adds no install weight.
@@ -52,10 +57,10 @@
 - Deploy from `main` after merging this branch's PR; no secrets needed (public raw files).
 - Stock caption corrected: LOW_STOCK is set by sample 1 (5 or fewer units), not by the website.
 - Marketing load-time claims say "in local tests", because they weren't measured on Streamlit Cloud.
+- Couldn't verify the live app from the cloud session: its network proxy blocks ecommerce-price-dashboard.streamlit.app. The user's own verification is the record.
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- User: review Phase 3, then deploy with docs/DEPLOY.md (needs a PR from this branch merged into main first).
-- After deploy: replace `<LIVE_URL>` in README.md and marketing/ files, and `<HIRE_ME_LINK>` in README.md.
-- Optional (only with the user's OK): "Weekly summary" Markdown export button.
-- Final report in the BRIEF section 7 format.
+- Merge this branch (placeholders filled) into main.
+- Replace the GitHub hire-me link with Upwork/Fiverr once those profiles exist (TODO comment in README).
+- Once sample 1 publishes reports/run_log.csv, check the Data quality run history switches to "From the pipeline's run log".

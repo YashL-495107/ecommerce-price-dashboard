@@ -35,7 +35,7 @@ I build Python dashboards (Streamlit) that answer those questions every morning,
 - CSV export that opens cleanly in Excel
 - Clear handover: source code, run instructions, a short walkthrough video
 
-**See a live example:** <LIVE_URL>
+**See a live example:** https://ecommerce-price-dashboard.streamlit.app/
 
 Please message me before ordering with: where your data lives, how often it updates, and the 2–3 decisions you want the dashboard to help with.
 

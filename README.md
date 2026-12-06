@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/YashL-495107/ecommerce-price-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/YashL-495107/ecommerce-price-dashboard/actions/workflows/ci.yml)
 
-**Live demo:** `<LIVE_URL>` *(Streamlit Community Cloud)*
+**Live demo:** [ecommerce-price-dashboard.streamlit.app](https://ecommerce-price-dashboard.streamlit.app/) *(Streamlit Community Cloud)*
 
 > Free Streamlit apps go to sleep after a period without visitors; if you see a "wake up" button, click it and give it a few seconds.
 
@@ -158,4 +158,4 @@ Typical delivery: a hosted dashboard, its source code, and a short handover vide
 
 I build Python data pipelines (scraping, cleaning, delivery to CSV, Google Sheets or an API) and dashboards on top of them.
 
-**Contact / hire me:** `<HIRE_ME_LINK>`
+**Contact / hire me:** [github.com/YashL-495107](https://github.com/YashL-495107) <!-- TODO: Upwork/Fiverr link -->
