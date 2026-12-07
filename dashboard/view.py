@@ -7,7 +7,9 @@ from typing import Any
 
 import pandas as pd
 
+from dashboard.config import ModeSettings
 from dashboard.filters import Filters, apply_filters, filter_by_products
+from dashboard.formatting import fmt_money, fmt_pct
 from dashboard.freshness import Freshness, describe_freshness
 from dashboard.loaders import DataBundle
 
@@ -20,6 +22,7 @@ class View:
     history: pd.DataFrame  # rows for the products in view
     changes: pd.DataFrame  # latest-run changes for the products in view
     freshness: Freshness
+    settings: ModeSettings
 
     @property
     def mode(self) -> str:
@@ -29,6 +32,24 @@ class View:
     def is_books(self) -> bool:
         """The books sandbox: real but static, so empty movement needs explaining."""
         return self.bundle.mode == "books"
+
+    @property
+    def kind(self) -> str:
+        return self.bundle.kind
+
+    @property
+    def is_fuel(self) -> bool:
+        return self.bundle.kind == "fuel"
+
+    @property
+    def symbol(self) -> str:
+        return self.settings.currency_symbol
+
+    def money(self, value: float | None) -> str:
+        return fmt_money(value, self.settings.currency_symbol, self.settings.price_decimals)
+
+    def pct(self, value: float | None, signed: bool = False) -> str:
+        return fmt_pct(value, signed, self.settings.pct_decimals)
 
     @property
     def is_fallback(self) -> bool:
@@ -44,7 +65,7 @@ class View:
 
 
 def build_view(
-    bundle: DataBundle, filters: Filters, now: pd.Timestamp, stale_after_hours: float
+    bundle: DataBundle, filters: Filters, now: pd.Timestamp, settings: ModeSettings
 ) -> View:
     latest = apply_filters(bundle.latest, filters)
     if filters == Filters():
@@ -55,6 +76,12 @@ def build_view(
         history = filter_by_products(bundle.history, ids)
         changes = filter_by_products(bundle.changes, ids)
     freshness = describe_freshness(
-        bundle.latest, now, bundle.mode, bundle.source, stale_after_hours
+        bundle.latest,
+        now,
+        bundle.mode,
+        bundle.source,
+        stale_after_hours=settings.stale_after_hours,
+        stale_after_days=settings.stale_after_days,
+        kind=bundle.kind,
     )
-    return View(bundle, filters, latest, history, changes, freshness)
+    return View(bundle, filters, latest, history, changes, freshness, settings)

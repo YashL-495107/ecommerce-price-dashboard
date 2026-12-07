@@ -7,7 +7,8 @@ import streamlit as st
 from dashboard.view import View
 
 MODE_LABELS: dict[str, str] = {
-    "books": "Real data (live, updated daily)",
+    "fuel": "Fuel prices – France (real, daily)",
+    "books": "Books (sandbox)",
     "simulated": "Simulated demo",
 }
 MODE_KEY = "mode_choice"
@@ -27,8 +28,9 @@ def current_view() -> View:
 
 
 def selected_mode() -> str:
-    label = st.session_state.get(MODE_KEY, MODE_LABELS["books"])
-    return "simulated" if label == MODE_LABELS["simulated"] else "books"
+    label = st.session_state.get(MODE_KEY, MODE_LABELS["fuel"])
+    by_label = {v: k for k, v in MODE_LABELS.items()}
+    return by_label.get(label, "fuel")
 
 
 def _switch_to_simulated() -> None:
@@ -67,9 +69,7 @@ def show_banners(view: View) -> None:
                 st.markdown(f"- {problem}")
     if view.freshness.is_stale:
         st.warning(
-            f"**Data may be out of date.** The latest run is "
-            f"{view.freshness.age_hours:.0f} hours old (the scraper normally runs daily). "
-            f"{view.freshness.text}.",
+            f"**Data may be out of date.** {view.freshness.stale_message} {view.freshness.text}.",
             icon=":material/schedule:",
         )
     for note in bundle.notes:
@@ -81,12 +81,17 @@ def filter_caption(view: View) -> None:
         st.caption(f"Filtered view: {len(view.latest)} of {len(view.bundle.latest)} products.")
 
 
-def money_column(label: str) -> st.column_config.NumberColumn:
-    return st.column_config.NumberColumn(label, format="£%.2f")
+def money_column(label: str, view: View | None = None) -> st.column_config.NumberColumn:
+    symbol = view.symbol if view else "£"
+    decimals = view.settings.price_decimals if view else 2
+    return st.column_config.NumberColumn(label, format=f"{symbol}%.{decimals}f")
 
 
-def pct_column(label: str, signed: bool = False) -> st.column_config.NumberColumn:
-    return st.column_config.NumberColumn(label, format="%+.1f%%" if signed else "%.1f%%")
+def pct_column(
+    label: str, view: View | None = None, signed: bool = False
+) -> st.column_config.NumberColumn:
+    d = view.settings.pct_decimals if view else 1
+    return st.column_config.NumberColumn(label, format=f"%+.{d}f%%" if signed else f"%.{d}f%%")
 
 
 def date_column(label: str) -> st.column_config.DateColumn:

@@ -34,7 +34,7 @@ st.subheader("Preview")
 st.dataframe(
     table.head(100),
     hide_index=True,
-    use_container_width=True,
+    width="stretch",
     column_order=[
         "title",
         "category",
@@ -48,7 +48,7 @@ st.dataframe(
     column_config={
         "title": st.column_config.TextColumn("Product", width="large"),
         "category": "Category",
-        "price": money_column("Price"),
+        "price": money_column("Price", view),
         "stock_status": "Stock",
         "stock_qty": st.column_config.NumberColumn("Units", format="%d"),
         "rating": st.column_config.NumberColumn("Rating", format="%d"),

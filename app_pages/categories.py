@@ -32,9 +32,7 @@ if small == len(counts):
         icon=":material/info:",
     )
 else:
-    st.altair_chart(
-        category_price_chart(view.latest, min_products=MIN_FOR_BOX), use_container_width=True
-    )
+    st.altair_chart(category_price_chart(view.latest, min_products=MIN_FOR_BOX), width="stretch")
     if small:
         st.caption(
             f"{small} categories with fewer than {MIN_FOR_BOX} books are left out of the chart; "
@@ -45,13 +43,13 @@ st.subheader("Category summary")
 st.dataframe(
     stats,
     hide_index=True,
-    use_container_width=True,
+    width="stretch",
     column_config={
         "category": "Category",
         "products": st.column_config.NumberColumn("Products", format="%d"),
-        "avg_price": money_column("Average price"),
+        "avg_price": money_column("Average price", view),
         "avg_rating": st.column_config.NumberColumn("Average rating (1-5)", format="%.1f"),
-        "pct_in_stock": pct_column("% available"),
+        "pct_in_stock": pct_column("% available", view),
     },
 )
 st.caption(

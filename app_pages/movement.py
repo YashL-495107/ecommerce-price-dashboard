@@ -54,9 +54,9 @@ else:
         config = {
             "title": st.column_config.TextColumn("Product", width="large"),
             "category": "Category",
-            "old_price": money_column("Was"),
-            "new_price": money_column("Now"),
-            "pct_change": pct_column("Change", signed=True),
+            "old_price": money_column("Was", view),
+            "new_price": money_column("Now", view),
+            "pct_change": pct_column("Change", view, signed=True),
         }
         cols = ["title", "category", "old_price", "new_price", "pct_change"]
         for heading, frame, none_text in (
@@ -67,9 +67,7 @@ else:
             if frame.empty:
                 st.info(none_text, icon=":material/info:")
             else:
-                st.dataframe(
-                    frame[cols], hide_index=True, use_container_width=True, column_config=config
-                )
+                st.dataframe(frame[cols], hide_index=True, width="stretch", column_config=config)
 
 st.subheader("Price history for one product")
 labels = product_labels(view.latest)
@@ -85,6 +83,6 @@ else:
         "Product (type to search)", options, index=default, key=f"product_{view.mode}"
     )
     ph = price_history(view.history, labels[choice])
-    st.altair_chart(price_history_chart(ph), use_container_width=True)
+    st.altair_chart(price_history_chart(ph), width="stretch")
     if len(ph) > 1 and ph["price"].nunique() == 1:
         st.caption(f"Price unchanged across {plural(len(ph), 'run')}.")

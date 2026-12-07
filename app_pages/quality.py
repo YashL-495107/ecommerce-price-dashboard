@@ -59,7 +59,7 @@ with left:
         st.dataframe(
             dropped,
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
             column_config={"reason": "Reason", "count": "Rows"},
         )
 with right:
@@ -71,20 +71,20 @@ with right:
         st.dataframe(
             flags,
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
             column_config={"flag": "Flag", "count": "Products"},
         )
         detail = report.get("anomalies")  # optional extra field: list of flagged products
         if isinstance(detail, list) and detail:
             with st.expander("Flagged products"):
-                st.dataframe(pd.DataFrame(detail), hide_index=True, use_container_width=True)
+                st.dataframe(pd.DataFrame(detail), hide_index=True, width="stretch")
 
 st.markdown("**Empty values per field**")
 null_rates = quality.null_rate_frame(report)
 if null_rates.empty:
     st.info("The report has no per-field null rates.", icon=":material/info:")
 else:
-    st.altair_chart(null_rate_chart(null_rates), use_container_width=True)
+    st.altair_chart(null_rate_chart(null_rates), width="stretch")
     st.caption(
         "Empty brand/original price fields are expected: the source site doesn't publish them."
     )
@@ -104,7 +104,7 @@ else:
     st.dataframe(
         checks,
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         column_config={"check": "Check", "result": "Result", "message": "Details"},
     )
 
@@ -118,12 +118,12 @@ if runs.empty:
 else:
     passed = int((runs["status"] == "PASS").sum())
     st.caption(f"{passed} of {len(runs)} recorded runs passed.")
-    st.altair_chart(run_history_chart(runs), use_container_width=True)
+    st.altair_chart(run_history_chart(runs), width="stretch")
     table = runs.drop(columns=["run_label"]).sort_values("run_date", ascending=False)
     st.dataframe(
         table,
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         column_config={
             "run_date": date_column("Run date"),
             "status": "Status",

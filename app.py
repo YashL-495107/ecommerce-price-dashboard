@@ -49,20 +49,34 @@ except DataUnavailableError as exc:
     st.sidebar.button("Refresh data", on_click=refresh, icon=":material/refresh:")
     st.stop()
 
-opts = filter_options(bundle.latest)
+settings = CFG.modes[mode]
+is_fuel = settings.kind == "fuel"
+# Fuel prices are around €1–2 per litre, so the slider moves in cents; books move in pounds.
+price_step = 0.01 if is_fuel else 1.0
+opts = filter_options(bundle.latest, step=price_step)
 with st.sidebar:
     st.subheader("Filters")
     categories = st.multiselect(
-        "Category", opts.categories, key=f"cat_{mode}", placeholder="All categories"
+        "Fuel type" if is_fuel else "Category",
+        opts.categories,
+        key=f"cat_{mode}",
+        placeholder="All fuel types" if is_fuel else "All categories",
     )
+    departments: list[str] = []
+    if is_fuel:
+        departments = st.multiselect(
+            "Department", opts.departments, key=f"dept_{mode}", placeholder="All departments"
+        )
     price_range: tuple[float, float] | None = None
     if opts.price_floor < opts.price_ceil:
+        unit = f"{settings.currency_symbol}/L" if is_fuel else settings.currency_symbol
         price_range = st.slider(
-            "Price range (£)",
+            f"Price range ({unit})",
             min_value=opts.price_floor,
             max_value=opts.price_ceil,
             value=(opts.price_floor, opts.price_ceil),
-            step=1.0,
+            step=price_step,
+            format="%.2f" if is_fuel else "%.0f",
             key=f"price_{mode}",
         )
     statuses = st.multiselect(
@@ -75,15 +89,16 @@ filters = Filters(
     price_min=None if full_range else price_range[0],
     price_max=None if full_range else price_range[1],
     statuses=tuple(statuses),
+    departments=tuple(departments),
 )
-view = build_view(bundle, filters, pd.Timestamp.now(tz="UTC"), CFG.stale_after_hours)
+view = build_view(bundle, filters, pd.Timestamp.now(tz="UTC"), settings)
 st.session_state["view"] = view
 
 with st.sidebar:
     st.divider()
     st.caption(view.freshness.text)
     if view.freshness.is_stale:
-        st.warning("Data is more than 36 hours old.", icon=":material/schedule:")
+        st.warning("Data may be out of date.", icon=":material/schedule:")
     st.button(
         "Refresh data",
         on_click=refresh,

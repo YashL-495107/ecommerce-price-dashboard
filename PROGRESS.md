@@ -1,7 +1,7 @@
 # Progress
 
 ## Status: v2 in progress — fuel prices (real) as the default mode (plan approved 2026-12-07)
-Build steps: 1 data layer ✅ · 2 three-mode sidebar/filters/formatting · 3 pages + attribution · 4 map page · 5 fallback slice + full AppTest matrix · 6 docs, screenshots, marketing, PR.
+Build steps: 1 data layer ✅ · 2 three-mode sidebar/filters/formatting ✅ · 3 pages + attribution · 4 map page · 5 fallback slice + full AppTest matrix · 6 docs, screenshots, marketing, PR.
 
 ## v1 status: COMPLETE (2026-12-06)
 Sample 3 is live at https://ecommerce-price-dashboard.streamlit.app/ and every Definition-of-done item in BRIEF.md section 7 is met:
@@ -48,6 +48,14 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
   - Live check: 31 days / 135,873 history rows load in about 2.6 s cold; rebuild with cached history about 0.5 s.
   - 98 tests pass (1 skipped by design).
 
+- v2 step 2 (sidebar, filters, formatting) done:
+  - Sidebar modes in order: "Fuel prices – France (real, daily)" (default), "Books (sandbox)", "Simulated demo".
+  - Fuel filters: Fuel type, Department, Price range (€/L, 0.01 steps), Stock status. Filter keys are per mode.
+  - Per-mode formatting: `View.money()` / `View.pct()` and settings-aware table columns (fuel €0.000 and 0.00%, books unchanged).
+  - Fuel freshness line: "Prices for <date> (official daily file), downloaded <relative>"; stale warning when the newest file is more than 2 days old; never in fallback or simulated mode.
+  - Fuel fallback slice built early (so the page tests can use it): 60 stations (12 per department, half taken from the latest changes), 246 rows, 31 daily history files, report and run log copied whole. Books snapshot refreshed at the same time.
+  - Replaced the deprecated `use_container_width` with `width="stretch"`.
+
 ## Decisions
 - Run history uses `run_log.csv` when present (only `run_date` + `status` required; row count read from `rows_clean`, `rows` or `rows_scraped`). Until then: history.parquet (successful runs only) + latest report, labelled as such.
 - Altair for charts: Streamlit already depends on it, so it adds no install weight.
@@ -87,7 +95,9 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 - v2: no cross-fuel average anywhere; headline price is median Gazole plus a median-per-fuel row.
 - v2: fuel € per litre with 3 decimals, % with 2 decimals; books unchanged.
 - v2: fuel stale warning follows sample 1's rule (newest file day more than 2 days old), not the books 36 h rule.
+- v2: fuel fallback slice favours stations from the latest changes, so Price movement and Fuel outages still have rows offline.
+- v2: the fuel price slider moves in cents (0.01) because prices span about €0.72–2.56; books keep £1 steps.
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- v2 step 2: three-mode sidebar ("Fuel prices – France (real, daily)" default, "Books (sandbox)", "Simulated demo"), department filter, per-mode formatting and stale rule.
+- v2 step 3: fuel variants of every page (Overview, Price movement, Fuel outages with the 30-day split, Fuel types, Data quality with SKIPPED and stale_price_share, Download) and the attribution footer on every fuel page.

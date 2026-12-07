@@ -32,7 +32,7 @@ else:
         "title": st.column_config.TextColumn("Product", width="large"),
         "old_stock": "Was",
         "new_stock": "Now",
-        "new_price": money_column("Price"),
+        "new_price": money_column("Price", view),
     }
     for heading, frame, none_text in (
         ("Went out of stock", went_out, "Nothing went out of stock in the latest run."),
@@ -42,9 +42,7 @@ else:
         if frame.empty:
             st.info(none_text, icon=":material/info:")
         else:
-            st.dataframe(
-                frame, hide_index=True, use_container_width=True, column_config=event_config
-            )
+            st.dataframe(frame, hide_index=True, width="stretch", column_config=event_config)
 
     st.subheader("Low stock")
     if low.empty:
@@ -53,12 +51,12 @@ else:
         st.dataframe(
             low,
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
             column_config={
                 "product_id": None,
                 "title": st.column_config.TextColumn("Product", width="large"),
                 "category": "Category",
-                "price": money_column("Price"),
+                "price": money_column("Price", view),
                 "stock_qty": st.column_config.NumberColumn("Units left", format="%d"),
             },
         )

@@ -22,7 +22,7 @@ PAGES = [
     "app_pages/categories.py",
     "app_pages/download.py",
 ]
-MODES = {"books": "Real data (live, updated daily)", "simulated": "Simulated demo"}
+MODES = {"books": "Books (sandbox)", "simulated": "Simulated demo"}
 SIM_TEXT = "SIMULATED DATA"
 
 

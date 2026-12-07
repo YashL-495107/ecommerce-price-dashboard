@@ -3,7 +3,6 @@
 import streamlit as st
 
 from dashboard.charts import products_per_run_chart
-from dashboard.formatting import fmt_money, fmt_pct
 from dashboard.transforms import compute_kpis, products_per_run
 from dashboard.ui import current_view, empty_state, filter_caption
 
@@ -14,10 +13,10 @@ filter_caption(view)
 k = compute_kpis(view.latest, view.changes, view.report)
 row1 = st.columns(3)
 row1[0].metric("Products tracked", f"{k.products:,}")
-row1[1].metric("Average price", fmt_money(k.avg_price))
+row1[1].metric("Average price", view.money(k.avg_price))
 row1[2].metric(
     "% available (in stock + low stock)",
-    fmt_pct(k.pct_in_stock),
+    view.pct(k.pct_in_stock),
     help="Share of products the source lists as IN_STOCK or LOW_STOCK.",
 )
 row2 = st.columns(3)
@@ -43,5 +42,5 @@ per_run = products_per_run(view.history)
 if per_run.empty:
     st.info("No run history for the current filters.", icon=":material/info:")
 else:
-    st.altair_chart(products_per_run_chart(per_run), use_container_width=True)
+    st.altair_chart(products_per_run_chart(per_run), width="stretch")
     st.caption(f"{len(per_run)} run(s) so far. Real history grows by one run per day.")

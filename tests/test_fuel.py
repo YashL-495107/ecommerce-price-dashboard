@@ -151,3 +151,70 @@ def test_fuel_contract_break_falls_back_whole_mode(cfg, paths) -> None:
     assert any("Missing: source" in p for p in bundle.problems)
     # History came from the snapshot too (one day), never from live (two days).
     assert bundle.history["run_date"].nunique() == 1
+
+
+# ---------- step 2: formatting, freshness, filters for fuel ----------
+
+
+def test_fuel_formatting_uses_three_and_two_decimals() -> None:
+    from dashboard.formatting import fmt_money, fmt_pct
+
+    assert fmt_money(1.6789, "€", 3) == "€1.679"
+    assert fmt_pct(0.0123, decimals=2) == "0.01%"
+    assert fmt_pct(-1.234, signed=True, decimals=2) == "-1.23%"
+
+
+def _fuel_latest_for(day: str) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "run_date": [pd.Timestamp(day)],
+            "scraped_at": [pd.Timestamp(day, tz="UTC") + pd.Timedelta(hours=30)],
+        }
+    )
+
+
+def test_fuel_freshness_text_and_two_day_rule() -> None:
+    from dashboard.freshness import describe_freshness
+
+    latest = _fuel_latest_for("2026-12-06")
+    now = pd.Timestamp("2026-12-07T08:00:00Z")
+    f = describe_freshness(latest, now, "fuel", "live", stale_after_days=2, kind="fuel")
+    assert f.text == "Prices for 2026-12-06 (official daily file), downloaded 2 hours ago"
+    assert not f.is_stale
+    # Two days behind is still normal; three days is not.
+    two = describe_freshness(
+        latest, now + pd.Timedelta(days=1), "fuel", "live", stale_after_days=2, kind="fuel"
+    )
+    assert not two.is_stale
+    three = describe_freshness(
+        latest, now + pd.Timedelta(days=2), "fuel", "live", stale_after_days=2, kind="fuel"
+    )
+    assert three.is_stale and "2026-12-06, 3 days ago" in three.stale_message
+
+
+def test_fuel_freshness_fallback_never_stale() -> None:
+    from dashboard.freshness import describe_freshness
+
+    latest = _fuel_latest_for("2026-12-06")
+    later = pd.Timestamp("2027-01-30T08:00:00Z")
+    f = describe_freshness(latest, later, "fuel", "fallback", stale_after_days=2, kind="fuel")
+    assert not f.is_stale and f.text.startswith("Showing bundled snapshot from 2026-12-06")
+
+
+def test_department_filter_and_cent_price_range() -> None:
+    from dashboard.filters import Filters, apply_filters, filter_options
+
+    latest = pd.DataFrame(
+        {
+            "product_id": ["a", "b", "c"],
+            "category": ["Gazole", "Gazole", "E85"],
+            "department": ["Nord", "Gironde", "Nord"],
+            "price": [1.654, 1.701, 0.859],
+            "stock_status": ["IN_STOCK"] * 3,
+        }
+    )
+    opts = filter_options(latest, step=0.01)
+    assert opts.departments == ["Gironde", "Nord"]
+    assert (opts.price_floor, opts.price_ceil) == (0.85, 1.71)
+    out = apply_filters(latest, Filters(departments=("Nord",)))
+    assert out["product_id"].tolist() == ["a", "c"]
