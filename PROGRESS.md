@@ -1,7 +1,7 @@
 # Progress
 
-## Status: v2 in progress — fuel prices (real) as the default mode (plan approved 2026-12-07)
-Build steps: 1 data layer ✅ · 2 three-mode sidebar/filters/formatting ✅ · 3 pages + attribution ✅ · 4 map page ✅ · 5 fallback slice + full AppTest matrix ✅ · 6 docs, screenshots, marketing, PR.
+## Status: v2 built, PR open for review — fuel prices (real) as the default mode (plan approved 2026-12-07)
+Build steps: 1 data layer ✅ · 2 three-mode sidebar/filters/formatting ✅ · 3 pages + attribution ✅ · 4 map page ✅ · 5 fallback slice + full AppTest matrix ✅ · 6 docs, screenshots, marketing, PR ✅.
 
 ## v1 status: COMPLETE (2026-12-06)
 Sample 3 is live at https://ecommerce-price-dashboard.streamlit.app/ and every Definition-of-done item in BRIEF.md section 7 is met:
@@ -75,6 +75,12 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
   - Snapshot test: fuel slice loads offline with 5 departments, daily history, run log, source block, outages and price changes.
   - Source check: no file in app_pages/, dashboard/ or app.py contains "station name".
 
+- v2 step 6 (docs + PR) done:
+  - Found while taking screenshots: the biggest 7-day fuel "drop" (E10 Soulac, €2.921 → €1.879) was the end of a two-day spike (€1.921 → €2.921 → €1.921) that sample 1 flagged `price_jump`. Price movement now shows a "Pipeline flag" column from the comparison window plus a caption; rows are kept, not hidden. 131 passed, 6 skipped.
+  - README leads with fuel (modes table, fuel rules, fuel file list, licence); DEPLOY.md verification steps use the fuel report; fallback_data/README.md describes the fuel slice.
+  - Screenshots: overview_fuel, price_movement_fuel, fuel_outages, station_map, data_quality_fuel, fuel_types, fallback_banner (fuel), plus books/simulated retaken (overview_books, data_quality_books, categories_books, price_movement_simulated, stock_alerts_simulated, data_quality_simulated). The station map has no basemap in them (Carto blocked in the sandbox).
+  - marketing/ rewritten around the real fuel numbers; books and simulated are secondary.
+
 ## Decisions
 - Run history uses `run_log.csv` when present (only `run_date` + `status` required; row count read from `rows_clean`, `rows` or `rows_scraped`). Until then: history.parquet (successful runs only) + latest report, labelled as such.
 - Altair for charts: Streamlit already depends on it, so it adds no install weight.
@@ -118,10 +124,12 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 - v2: national null-rate gaps (department/region 0.01%) are a caption, not a warning, when every row shown has those fields; a warning would suggest a problem in data the client sees.
 - v2: outage ages are measured to the newest file day, not today, so the 30-day split doesn't drift if the page is opened late.
 - v2: fuel run history is labelled by the day each file covers, because the back-fill processed 30 days in one session (start times would all be the same afternoon).
+- v2: anomaly flags are shown next to price movers, not used to drop rows: hiding them would be filling gaps by judgement; showing them lets the client decide.
 - v2: map colours use equal-count bands (quantiles), so each shade covers a similar number of stations; equal-width bands would put almost every station in the middle shade.
 - v2: the map view is computed from the stations' bounding box (`fit_view`), because pydeck's `compute_view` centres on the mean and cut off Nord.
 - v2: the fuel price slider moves in cents (0.01) because prices span about €0.72–2.56; books keep £1 steps.
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- v2 step 6: README leading with fuel, screenshots (fuel Overview, Price movement, Fuel outages, Station map, plus the rest), marketing/ with real fuel numbers, merge origin/main, open the PR.
+- User reviews the PR and merges. After the merge: check the live app (DEPLOY.md section 3) and that the map background loads in a normal browser.
+- When sample 1 publishes `data/fuel/history/index.json`, the app switches to it automatically; nothing to change here.
