@@ -11,6 +11,7 @@ from dashboard.transforms import (
     price_history,
     price_movers,
     product_labels,
+    window_flags,
 )
 from dashboard.ui import (
     LABEL_HEADER,
@@ -65,6 +66,7 @@ else:
             )
         else:
             st.caption(f"Comparing {a} with {b}: {plural(len(movers), item)} changed price.")
+        movers = movers.assign(flags=window_flags(view.history, movers))
         if view.is_fuel:
             movers = movers.merge(
                 view.latest[["product_id", "department"]].drop_duplicates("product_id"),
@@ -80,8 +82,15 @@ else:
             "old_price": money_column("Was", view),
             "new_price": money_column("Now", view),
             "pct_change": pct_column("Change", view, signed=True),
+            "flags": st.column_config.TextColumn(
+                "Pipeline flag",
+                help="Anomaly flags sample 1 set on this row during the window, "
+                "e.g. price_jump (a one-day move the pipeline marked as suspicious).",
+            ),
         }
         cols = ["title", "category", "old_price", "new_price", "pct_change"]
+        if (movers["flags"] != "").any():
+            cols.append("flags")
         if view.is_fuel:
             cols.insert(2, "department")
         for heading, frame, none_text in (
@@ -93,6 +102,13 @@ else:
                 st.info(none_text, icon=":material/info:")
             else:
                 st.dataframe(frame[cols], hide_index=True, width="stretch", column_config=config)
+        flagged = int((movers["flags"] != "").sum())
+        if flagged:
+            st.caption(
+                f"{plural(flagged, item)} in this window carry a pipeline flag. A flagged move "
+                "can be a short spike in the published price rather than a lasting change: "
+                "check its price history below before relying on it."
+            )
         if view.is_fuel:
             st.caption(f"Ranked by % change. Fuels are compared only with themselves. {LABEL_NOTE}")
 

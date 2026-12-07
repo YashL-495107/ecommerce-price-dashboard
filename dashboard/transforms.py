@@ -155,3 +155,21 @@ def category_stats(latest: pd.DataFrame) -> pd.DataFrame:
     )
     out["pct_in_stock"] = out["pct_in_stock"] * 100
     return out.reset_index().sort_values(["products", "category"], ascending=[False, True])
+
+
+def window_flags(history: pd.DataFrame, movers: pd.DataFrame) -> pd.Series:
+    """Pipeline anomaly flags each mover carried on any day in its comparison window
+    (`;`-joined, empty when none). Rows are kept either way: the flag is context, not a filter.
+    """
+    if movers.empty or "anomaly_flags" not in history.columns:
+        return pd.Series("", index=movers.index, dtype="object")
+    start, end = movers["from_date"].iloc[0], movers["to_date"].iloc[0]
+    in_window = history[
+        (history["run_date"] >= start)
+        & (history["run_date"] <= end)
+        & (history["anomaly_flags"].fillna("").str.strip() != "")
+    ]
+    flags = in_window.groupby("product_id")["anomaly_flags"].agg(
+        lambda s: ";".join(sorted({f for v in s for f in str(v).split(";") if f}))
+    )
+    return movers["product_id"].map(flags).fillna("").astype("object")
