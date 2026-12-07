@@ -24,8 +24,8 @@ st.set_page_config(
 
 
 def build_pages(is_fuel: bool) -> list:
-    """Same page files in every mode; fuel gets fuel wording."""
-    return [
+    """Same page files in every mode; fuel gets fuel wording and the station map."""
+    pages = [
         st.Page(
             "app_pages/overview.py", title="Overview", icon=":material/dashboard:", default=True
         ),
@@ -41,8 +41,11 @@ def build_pages(is_fuel: bool) -> list:
             title="Fuel types" if is_fuel else "Categories",
             icon=":material/category:",
         ),
-        st.Page("app_pages/download.py", title="Download", icon=":material/download:"),
     ]
+    if is_fuel:  # books have no locations
+        pages.append(st.Page("app_pages/map.py", title="Station map", icon=":material/map:"))
+    pages.append(st.Page("app_pages/download.py", title="Download", icon=":material/download:"))
+    return pages
 
 
 # The radio's value from the previous run decides the page titles (fuel is the default).

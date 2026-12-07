@@ -1,7 +1,7 @@
 # Progress
 
 ## Status: v2 in progress — fuel prices (real) as the default mode (plan approved 2026-12-07)
-Build steps: 1 data layer ✅ · 2 three-mode sidebar/filters/formatting ✅ · 3 pages + attribution ✅ · 4 map page · 5 fallback slice + full AppTest matrix · 6 docs, screenshots, marketing, PR.
+Build steps: 1 data layer ✅ · 2 three-mode sidebar/filters/formatting ✅ · 3 pages + attribution ✅ · 4 map page ✅ · 5 fallback slice + full AppTest matrix · 6 docs, screenshots, marketing, PR.
 
 ## v1 status: COMPLETE (2026-12-06)
 Sample 3 is live at https://ecommerce-price-dashboard.streamlit.app/ and every Definition-of-done item in BRIEF.md section 7 is met:
@@ -66,6 +66,9 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
   - Attribution (source, Licence Ouverte, publisher's last-update date) under every fuel page, rendered in app.py after the page runs.
 - Live check (fuel, 2026-12-06 file): 4,408 station prices, median Gazole €2.008/L, 90.40% available, 53 price changes, 60 outages started, 163 recent + 260 older ongoing outages, 21.95% prices older than 7 days.
 
+- v2 step 4 (Station map) done: fuel-only page between Fuel types and Download. pydeck scatter of stations with a price for the chosen fuel (Gazole by default), 5 equal-count price bands in one blue hue (light = cheaper), legend with € ranges and station counts, tooltip with label, €/L price and when the station set it; out-of-stock stations and stations without coordinates are counted in a caption, not drawn. The view is fitted to the stations (all 5 departments visible).
+- Sandbox: the proxy blocks `basemaps.cartocdn.com` (CONNECT 403), so the map background doesn't load in local screenshots. The browser loads it directly on the deployed app; not worked around.
+
 ## Decisions
 - Run history uses `run_log.csv` when present (only `run_date` + `status` required; row count read from `rows_clean`, `rows` or `rows_scraped`). Until then: history.parquet (successful runs only) + latest report, labelled as such.
 - Altair for charts: Streamlit already depends on it, so it adds no install weight.
@@ -109,8 +112,10 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 - v2: national null-rate gaps (department/region 0.01%) are a caption, not a warning, when every row shown has those fields; a warning would suggest a problem in data the client sees.
 - v2: outage ages are measured to the newest file day, not today, so the 30-day split doesn't drift if the page is opened late.
 - v2: fuel run history is labelled by the day each file covers, because the back-fill processed 30 days in one session (start times would all be the same afternoon).
+- v2: map colours use equal-count bands (quantiles), so each shade covers a similar number of stations; equal-width bands would put almost every station in the middle shade.
+- v2: the map view is computed from the stations' bounding box (`fit_view`), because pydeck's `compute_view` centres on the mean and cut off Nord.
 - v2: the fuel price slider moves in cents (0.01) because prices span about €0.72–2.56; books keep £1 steps.
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- v2 step 4: Station map page (fuel only): stations coloured by price for one chosen fuel, legend, tooltips, out-of-stock stations excluded with a caption.
+- v2 step 5: AppTest matrix for every page × fuel/books/simulated × live/offline (map in fuel only), attribution on every fuel page, "station name" never on screen, SKIPPED callout, fuel stale rule; snapshot tests for the fuel slice.

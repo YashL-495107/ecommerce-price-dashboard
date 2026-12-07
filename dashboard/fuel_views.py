@@ -176,3 +176,85 @@ def attribution_markdown(a: Attribution) -> str:
         f"Publisher's file last updated {a.last_modified}. "
         "Figures are derived from this data by the dashboard."
     )
+
+
+# ---------- station map ----------
+
+# One blue hue, light (cheaper) to dark (dearer). Colour is never the only cue: the legend
+# lists the price range of each shade and the tooltip shows the exact price.
+MAP_SHADES: tuple[tuple[int, int, int], ...] = (
+    (198, 222, 248),
+    (148, 192, 240),
+    (91, 155, 230),
+    (37, 125, 224),
+    (18, 80, 154),
+)
+
+
+@dataclass(frozen=True)
+class MapData:
+    points: pd.DataFrame  # one row per station with a price for the fuel
+    legend: list[tuple[tuple[int, int, int], str]]  # (colour, "€1.650 – €1.712")
+    out_of_stock: int  # stations listing the fuel as out of stock (not drawn)
+    no_coordinates: int  # priced stations without usable coordinates (not drawn)
+
+
+def map_points(latest: pd.DataFrame, fuel: str, symbol: str = "€", decimals: int = 3) -> MapData:
+    """Stations selling `fuel` with a price, binned into up to 5 equal-count price bands."""
+    rows = latest[latest["category"] == fuel]
+    out_of_stock = int((rows["stock_status"] == "OUT_OF_STOCK").sum())
+    priced = rows.dropna(subset=["price"])
+    has_xy = priced["latitude"].between(-90, 90) & priced["longitude"].between(-180, 180)
+    no_xy = int((~has_xy).sum())
+    pts = priced[has_xy].copy()
+    if pts.empty:
+        return MapData(pts, [], out_of_stock, no_xy)
+
+    n_bins = min(len(MAP_SHADES), pts["price"].nunique())
+    if n_bins > 1:
+        bins = pd.qcut(pts["price"], q=n_bins, labels=False, duplicates="drop")
+        n_bins = int(bins.max()) + 1
+    else:
+        bins = pd.Series(0, index=pts.index)
+    # Spread the used bins over the whole ramp so 2 or 3 bands still look different.
+    shade_idx = [round(i * (len(MAP_SHADES) - 1) / max(n_bins - 1, 1)) for i in range(n_bins)]
+    pts["bin"] = bins.astype(int)
+    pts["color"] = pts["bin"].map(lambda b: list(MAP_SHADES[shade_idx[b]]))
+
+    def money(v: float) -> str:
+        return f"{symbol}{v:.{decimals}f}"
+
+    legend = []
+    for b in range(n_bins):
+        band = pts.loc[pts["bin"] == b, "price"]
+        text = (
+            money(band.min())
+            if band.min() == band.max()
+            else f"{money(band.min())} – {money(band.max())}"
+        )
+        legend.append((MAP_SHADES[shade_idx[b]], f"{text} · {len(band):,}"))
+
+    pts["price_text"] = pts["price"].map(lambda v: f"{money(v)}/L")
+    updated = pd.to_datetime(pts["price_updated_at"], errors="coerce", utc=True)
+    pts["updated_text"] = updated.dt.strftime("%Y-%m-%d %H:%M UTC").fillna("not given")
+    keep = ["title", "department", "latitude", "longitude", "price", "price_text",
+            "updated_text", "color"]  # fmt: skip
+    return MapData(pts[keep].reset_index(drop=True), legend, out_of_stock, no_xy)
+
+
+def fit_view(points: pd.DataFrame, width_px: int = 700, height_px: int = 560) -> dict[str, float]:
+    """Centre and zoom that show every point (web-Mercator, deck.gl 512 px tiles, 20% padding).
+
+    pydeck's compute_view centres on the mean, which cuts off outliers such as Nord when
+    most stations are in the south.
+    """
+    lat_min, lat_max = points["latitude"].min(), points["latitude"].max()
+    lon_min, lon_max = points["longitude"].min(), points["longitude"].max()
+    lat_mid = (lat_min + lat_max) / 2
+    lon_span = max(lon_max - lon_min, 0.05) * 1.2
+    # Latitude degrees look taller on the map the further from the equator.
+    lat_span = max(lat_max - lat_min, 0.05) * 1.2 / math.cos(math.radians(lat_mid))
+    zoom_lon = math.log2(width_px * 360 / (512 * lon_span))
+    zoom_lat = math.log2(height_px * 360 / (512 * lat_span))
+    zoom = max(3.0, min(12.0, min(zoom_lon, zoom_lat)))
+    return {"latitude": lat_mid, "longitude": (lon_min + lon_max) / 2, "zoom": zoom}

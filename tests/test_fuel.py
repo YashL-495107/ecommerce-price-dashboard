@@ -310,3 +310,40 @@ def test_fuel_null_reasons_and_skipped_messages_kept() -> None:
     runs = quality.run_history({}, pd.DataFrame(), log, mode="fuel", kind="fuel").runs
     assert runs["run_label"].tolist() == ["2026-12-05", "2026-12-06"]  # by file day
     assert runs["error_message"].tolist() == ["file not published", ""]
+
+
+# ---------- step 4: station map ----------
+
+
+def test_map_points_bins_prices_and_skips_out_of_stock() -> None:
+    from dashboard.fuel_views import map_points
+
+    latest = pd.DataFrame(
+        {
+            "title": [f"Gazole · 59000 Lille · #{i}" for i in range(7)],
+            "category": ["Gazole"] * 6 + ["E85"],
+            "department": ["Nord"] * 7,
+            "price": [1.6, 1.7, 1.8, 1.9, 2.0, None, 0.9],
+            "stock_status": ["IN_STOCK"] * 5 + ["OUT_OF_STOCK", "IN_STOCK"],
+            "latitude": [50.6, 50.7, 50.5, 50.6, 50.4, 50.6, 50.6],
+            "longitude": [3.0, 3.1, 3.2, 3.0, 2.9, 3.0, 3.0],
+            "price_updated_at": pd.to_datetime(["2026-12-05T10:00:00Z"] * 7, utc=True),
+        }
+    )
+    data = map_points(latest, "Gazole")
+    assert len(data.points) == 5 and data.out_of_stock == 1 and data.no_coordinates == 0
+    assert len(data.legend) == 5
+    assert data.legend[0][1] == "€1.600 · 1"
+    assert data.points["price_text"].iloc[0] == "€1.600/L"
+    # Cheapest is the lightest shade, dearest the darkest.
+    by_price = data.points.sort_values("price")["color"].tolist()
+    assert by_price[0] != by_price[-1] and sum(by_price[0]) > sum(by_price[-1])
+
+
+def test_fit_view_keeps_far_points_in_view() -> None:
+    from dashboard.fuel_views import fit_view
+
+    pts = pd.DataFrame({"latitude": [42.8, 43.3, 43.4, 51.06], "longitude": [-1.2, 5.4, 5.3, 4.1]})
+    v = fit_view(pts)
+    assert 42.8 < v["latitude"] < 51.06 and v["latitude"] == pytest.approx(46.93)
+    assert 4 <= v["zoom"] <= 6
