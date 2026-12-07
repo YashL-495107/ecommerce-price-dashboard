@@ -91,5 +91,5 @@ def test_simulated_run_log_note(report, history) -> None:
 def test_history_notes_without_run_log(report, history) -> None:
     rh = q.run_history(report, history, None, mode="simulated")
     assert "run log" not in rh.note.lower()
-    real = q.run_history(report, history, None, mode="real")
-    assert "run log" not in real.note.lower()  # no promise about a file that now exists
+    books = q.run_history(report, history, None, mode="books")
+    assert "run log" not in books.note.lower()  # no promise about a file that now exists

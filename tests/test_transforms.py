@@ -130,14 +130,14 @@ def test_formatting() -> None:
 
 
 def test_freshness_real_live(latest) -> None:
-    f = describe_freshness(latest, NOW, "real", "live", 36)
+    f = describe_freshness(latest, NOW, "books", "live", 36)
     assert f.text == "Data as of 2026-12-03 (UTC), last scraped 3 hours ago"
     assert not f.is_stale
 
 
 def test_freshness_real_stale(latest) -> None:
     later = NOW + pd.Timedelta(hours=40)
-    assert describe_freshness(latest, later, "real", "live", 36).is_stale
+    assert describe_freshness(latest, later, "books", "live", 36).is_stale
 
 
 def test_freshness_simulated_never_stale(latest) -> None:
@@ -149,6 +149,27 @@ def test_freshness_simulated_never_stale(latest) -> None:
 
 def test_freshness_fallback_never_implies_live(latest) -> None:
     later = NOW + pd.Timedelta(days=30)
-    f = describe_freshness(latest, later, "real", "fallback", 36)
+    f = describe_freshness(latest, later, "books", "fallback", 36)
     assert f.text == "Showing bundled snapshot from 2026-12-03, live data unavailable"
     assert not f.is_stale
+
+
+def test_window_flags_mark_movers_with_a_flag_inside_the_window() -> None:
+    import pandas as pd
+
+    from dashboard.transforms import price_movers, window_flags
+
+    days = pd.to_datetime(["2026-11-28", "2026-11-29", "2026-12-01", "2026-12-06"])
+    history = pd.DataFrame(
+        {
+            "run_date": list(days) * 2,
+            "product_id": ["a"] * 4 + ["b"] * 4,
+            "title": ["a"] * 4 + ["b"] * 4,
+            "category": ["E10"] * 8,
+            "price": [1.921, 2.921, 1.921, 1.879, 1.5, 1.5, 1.5, 1.4],
+            "anomaly_flags": ["", "price_jump", "price_jump", "", "", "", "", ""],
+        }
+    )
+    movers = price_movers(history, 7)
+    flags = dict(zip(movers["product_id"], window_flags(history, movers), strict=True))
+    assert flags == {"a": "price_jump", "b": ""}

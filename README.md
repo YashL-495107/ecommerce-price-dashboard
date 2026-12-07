@@ -1,6 +1,6 @@
-# Price & stock dashboard on live scraper data
+# Price & stock dashboard on live data
 
-**Raw scraped data turned into decisions: what changed, what's out of stock, where prices are moving, and proof the data is healthy.**
+**Raw data turned into decisions: what changed, what's unavailable, where prices are moving, and proof the data is healthy.**
 
 [![CI](https://github.com/YashL-495107/ecommerce-price-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/YashL-495107/ecommerce-price-dashboard/actions/workflows/ci.yml)
 
@@ -10,48 +10,67 @@
 
 > AI does 80% of the work fast. I make sure the last 20% is right, and I keep it running.
 
-Portfolio sample 3 of 3. It sits on top of [sample 1](https://github.com/YashL-495107/e-commerce-scraper), a scraper that runs every day on GitHub Actions. This dashboard reads sample 1's published files directly, so it updates by itself after each run: no database, no redeploy.
+Portfolio sample 3 of 3. It sits on top of [sample 1](https://github.com/YashL-495107/e-commerce-scraper), a pipeline that runs every day on GitHub Actions. This dashboard reads sample 1's published files directly, so it updates by itself after each run: no database, no redeploy.
+
+**Default data: real French fuel prices.** Every day, sample 1 downloads the official daily file of fuel prices in France (published by the French government as open data under the Licence Ouverte), checks it, and keeps 5 departments: Bouches-du-Rhône, Gironde, Haute-Garonne, Nord and Rhône. For the file of 2026-12-06 that's **4,408 station prices** at **1,151 stations**, with **31 days** of history (135,873 rows).
+
+| Data mode (sidebar) | What it is |
+|---|---|
+| **Fuel prices – France (real, daily)** *(default)* | Official open data, real prices that really move. Every fuel page shows the source, the licence and the publisher's last-update date. |
+| **Books (sandbox)** | Real scrape of books.toscrape.com, a practice site whose prices never change. Kept to show the scraper side. |
+| **Simulated demo** | Random changes applied to a copy of the books data, labelled **SIMULATED DATA** on every page. |
 
 ---
 
 ## Screenshots
 
-| Overview (real data) | Data quality (real data) |
+| Overview (fuel, real data) | Price movement (fuel) |
 |---|---|
-| ![Overview](docs/screenshots/overview_real.png) | ![Data quality](docs/screenshots/data_quality_real.png) |
+| ![Overview](docs/screenshots/overview_fuel.png) | ![Price movement](docs/screenshots/price_movement_fuel.png) |
 
-| Price movement (simulated demo) | Stock alerts (simulated demo) |
+| Fuel outages | Station map |
 |---|---|
-| ![Price movement](docs/screenshots/price_movement_simulated.png) | ![Stock alerts](docs/screenshots/stock_alerts_simulated.png) |
+| ![Fuel outages](docs/screenshots/fuel_outages.png) | ![Station map](docs/screenshots/station_map.png) |
 
-| Categories (real data) | If GitHub is down: fallback banner |
+| Data quality (fuel) | Fuel types |
 |---|---|
-| ![Categories](docs/screenshots/categories_real.png) | ![Fallback](docs/screenshots/fallback_banner.png) |
+| ![Data quality](docs/screenshots/data_quality_fuel.png) | ![Fuel types](docs/screenshots/fuel_types.png) |
 
-| Data quality (simulated demo): what a failed run looks like |
-|---|
-| ![Data quality with a simulated failed run](docs/screenshots/data_quality_simulated.png) |
+| If GitHub is down: fallback banner | Data quality (simulated): what a failed run looks like |
+|---|---|
+| ![Fallback](docs/screenshots/fallback_banner.png) | ![Simulated failed run](docs/screenshots/data_quality_simulated.png) |
+
+More: [books overview](docs/screenshots/overview_books.png), [books data quality](docs/screenshots/data_quality_books.png), [books categories](docs/screenshots/categories_books.png), [simulated price movement](docs/screenshots/price_movement_simulated.png), [simulated stock alerts](docs/screenshots/stock_alerts_simulated.png).
+
+*The station map's background (Carto tiles) loads in the visitor's browser; it was blocked in the environment that took these screenshots, so the dots appear on a blank background here.*
 
 ---
 
-## What it shows
+## What it shows (fuel mode)
 
 | Page | What a business owner gets |
 |---|---|
-| **Overview** | Products tracked, average price, % available (in stock + low stock), price changes and anomalies in the latest run, last run PASS/FAIL, products per run |
-| **Data quality** | The pipeline's own report: rows scraped / clean / dropped and why, duplicates, empty values per field, anomalies, every check, and run history |
-| **Price movement** | Biggest drops and rises over the last N days, and any product's price history |
-| **Stock alerts** | What went out of stock or came back in the latest run, and what's running low |
-| **Categories** | Price spread per category, plus count, average price, average rating and % available |
+| **Overview** | Station prices tracked, median Gazole price (€/L), % available, price changes and anomalies in the latest file, last run status (PASS / SKIPPED / FAIL), the median price of each fuel, and prices tracked per day |
+| **Data quality** | The pipeline's report: rows in the national file vs rows kept, empty values per field (with the known reasons), share of prices not updated for more than 7 days, every check, and the run history including skipped days |
+| **Price movement** | Biggest drops and rises over the last N days, with the pipeline's anomaly flag when a move looks like a short spike, and the price history of any station + fuel |
+| **Fuel outages** | Outages that started or ended in the latest file, and ongoing outages split into "started in the last 30 days" and "older than 30 days" |
+| **Fuel types** | Price spread per fuel, plus stations, median, mean and % available |
+| **Station map** | Stations coloured by price for one fuel, with a legend of price bands |
 | **Download** | The filtered table as a CSV that opens cleanly in Excel |
 
-The sidebar holds the data mode (real or simulated), filters (category, price, stock status) that apply to every page, a "Data as of …" freshness line, and a **Refresh data** button.
+Rules the fuel pages follow:
+- **No average across fuels.** Gazole, E85 and GPLc are different products, so every price figure is per fuel.
+- **Labels are derived, not invented.** The open data identifies stations by id and address, so rows are labelled "fuel · postcode city · station id".
+- **Out-of-stock rows have no price** in the official file. They count towards availability and outages, never towards price figures.
+- **Outages are described, not explained.** The file marks a fuel as out of stock; it doesn't say why, and neither does the dashboard.
 
-### Why there's a simulated mode
+In books and simulated mode, the same pages show books data (Stock alerts and Categories instead of Fuel outages and Fuel types; no map).
 
-The source, [books.toscrape.com](https://books.toscrape.com), is a public practice site for scrapers. Its prices and stock **never change**, so the real data shows 0 price changes and everything in stock. That's the truth, and the dashboard says so instead of drawing empty charts.
+The sidebar holds the data mode, filters that apply to every page (fuel: fuel type, department, price range in €/L, stock status), a freshness line, and a **Refresh data** button.
 
-To show what the dashboard does on a shop whose prices move, sample 1 also publishes a **simulated** copy of the real data with random changes applied. The simulated set also includes one failed day (a simulated site redesign that breaks the price selector), so the Data quality page can show what a red run looks like. In simulated mode every page carries a yellow **SIMULATED DATA** banner, downloaded files end in `_SIMULATED`, and simulated error messages start with `[SIMULATED]`.
+### Why there are still books and simulated modes
+
+The books source, [books.toscrape.com](https://books.toscrape.com), is a public practice site for scrapers. Its prices and stock **never change**, so real books data shows 0 price changes, and the dashboard says so instead of drawing empty charts. The simulated mode shows what the books pages look like on a shop whose prices move, including one failed day (a simulated site redesign), so the Data quality page can show a red run. Simulated data carries a yellow **SIMULATED DATA** banner on every page, downloaded files end in `_SIMULATED`, and simulated error messages start with `[SIMULATED]`.
 
 ---
 
@@ -59,7 +78,7 @@ To show what the dashboard does on a shop whose prices move, sample 1 also publi
 
 ```mermaid
 flowchart TD
-    A[books.toscrape.com] --> B[Sample 1 scraper<br/>daily, GitHub Actions]
+    A[Official fuel price file<br/>+ books.toscrape.com] --> B[Sample 1 pipeline<br/>daily, GitHub Actions]
     B --> C[CSV, Parquet, JSON<br/>in sample 1 repo]
     C --> D[Fetch + 1 h cache]
     S[Bundled snapshot] -.->|if fetch fails| D
@@ -70,27 +89,30 @@ flowchart TD
 
 ## How the data flows from sample 1
 
-1. Every day at 06:17 UTC, sample 1's GitHub Actions job scrapes the site, validates and cleans the rows, and commits fresh files to its `main` branch.
-2. This app downloads them from `raw.githubusercontent.com` (URLs in [`config.yaml`](config.yaml)):
+1. Every morning, sample 1's GitHub Actions jobs process yesterday's official fuel file (and scrape the books site), validate the rows, and commit fresh files to its `main` branch. A day whose fuel file isn't published yet is recorded as **SKIPPED** and retried the next morning.
+2. This app downloads them from `raw.githubusercontent.com` (paths in [`config.yaml`](config.yaml)):
 
-   | File | Used for |
+   | Fuel file | Used for |
    |---|---|
-   | `data/latest.csv` | the current product table, KPIs, filters, categories, download |
-   | `data/history.parquet` | price movement, price history, products per run |
-   | `data/changes_latest.csv` | price changes and stock events in the latest run |
-   | `reports/latest.json` | the Data quality page and last run status |
-   | `reports/run_log.csv` | run history including failed runs (simulated mode: `run_log_SIMULATED.csv`) |
+   | `data/fuel/latest.csv` | the current station prices, KPIs, filters, fuel types, map, download |
+   | `data/fuel/history/<date>.parquet` | one file per day: price movement, price history, prices per day |
+   | `data/fuel/history/index.json` | the list of daily files, once sample 1 publishes it; until then the PASS days of the run log are used |
+   | `data/fuel/changes_latest.csv` | price changes and outages in the latest file |
+   | `reports/fuel/latest.json` | Data quality, last run status, and the source / licence attribution |
+   | `reports/fuel/run_log.csv` | run history, including skipped and failed days |
 
-3. **Cache:** each download is kept for 1 hour, so new data appears within an hour of sample 1's run with no redeploy. **Refresh data** fetches immediately.
+   Books mode uses `data/latest.csv`, `data/history.parquet`, `data/changes_latest.csv`, `reports/latest.json` and `reports/run_log.csv`; simulated mode uses the `sample_output/simulated/` copies.
+
+3. **Cache:** each download is kept for 1 hour, so new data appears within an hour of sample 1's run with no redeploy. Daily fuel history files never change once written, so they're kept for 24 hours. **Refresh data** fetches immediately.
 4. **Contract check:** every file is checked for the expected columns. If sample 1 ever changes its format, the app names the missing columns instead of crashing.
-5. **Fallback:** if any file can't be downloaded or fails the check, the whole mode switches to a small snapshot bundled in [`fallback_data/`](fallback_data/README.md), with a red banner saying so. Live and snapshot data are never mixed, and live data is retried every few minutes.
+5. **Fallback:** if any required file can't be downloaded or fails the check, the whole mode switches to a small snapshot bundled in [`fallback_data/`](fallback_data/README.md) (fuel: 60 stations, 12 per department, with all their daily history), with a red banner saying so. Live and snapshot data are never mixed, and live data is retried every few minutes.
 
 The code keeps logic out of the UI: `dashboard/` holds plain, tested functions (loading, validation, KPIs, movers, quality), and `app_pages/` only arranges them on screen.
 
 ```
 app.py                 sidebar, banners, navigation
 app_pages/             one file per page
-dashboard/             fetch, contract, loaders, filters, transforms, quality, charts, export
+dashboard/             fetch, contract, loaders, fuel, fuel_views, filters, transforms, quality, charts, export
 fallback_data/         snapshot used when live data is unavailable
 tests/                 pytest unit tests + Streamlit AppTest smoke tests
 scripts/make_fallback.py   rebuilds the snapshot from live data
@@ -151,10 +173,10 @@ Typical delivery: a hosted dashboard, its source code, and a short handover vide
 
 ## Data and ethics
 
-- The data comes from **books.toscrape.com**, a public sandbox built for scraping practice. No personal data is collected.
-- Sample 1 checks `robots.txt` on every run, sends an honest User-Agent, makes at most 2 requests at a time with pauses, and runs once a day.
+- **Fuel prices:** official open data from the French Ministry of the Economy (*Prix des carburants en France, flux quotidien*), reused under the [Licence Ouverte / Open Licence v2.0](https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf). Every fuel page names the source, the licence and the publisher's last-update date. The data describes stations, not people.
+- **Books:** books.toscrape.com, a public sandbox built for scraping practice. Sample 1 checks `robots.txt` on every run, sends an honest User-Agent, keeps requests slow, and runs once a day.
 - **Simulated data is always labelled**, on screen and in downloaded files. It's never mixed with or presented as real data.
-- Gaps are never filled in. Brand, original price and discount are empty because the site doesn't publish them, and the dashboard says so. "Default" and "Add a comment" are real category labels from the site, shown as published.
+- **Gaps are never filled in.** Empty fields are shown as empty, with the reason when it's known (for example: out-of-stock fuel rows have no price; the books site doesn't publish brands).
 
 ---
 
