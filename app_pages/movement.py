@@ -12,7 +12,15 @@ from dashboard.transforms import (
     price_movers,
     product_labels,
 )
-from dashboard.ui import current_view, empty_state, filter_caption, money_column, pct_column
+from dashboard.ui import (
+    LABEL_HEADER,
+    LABEL_NOTE,
+    current_view,
+    empty_state,
+    filter_caption,
+    money_column,
+    pct_column,
+)
 
 MAX_DAYS = 30
 TOP_N = 10
@@ -25,6 +33,7 @@ def plural(n: int, word: str) -> str:
 view = current_view()
 st.title("Price movement")
 filter_caption(view)
+item = "station price" if view.is_fuel else "product"
 
 span = history_span_days(view.history)
 movers = None
@@ -47,18 +56,34 @@ else:
     if movers.empty:
         empty_state(view, f"No price changes in the last {plural(days, 'day')}.", "movers")
     else:
-        st.caption(
-            f"Comparing {movers['from_date'].iloc[0]:%Y-%m-%d} with "
-            f"{movers['to_date'].iloc[0]:%Y-%m-%d}: {plural(len(movers), 'product')} changed price."
-        )
+        a = f"{movers['from_date'].iloc[0]:%Y-%m-%d}"
+        b = f"{movers['to_date'].iloc[0]:%Y-%m-%d}"
+        if view.is_fuel:
+            st.caption(
+                f"Comparing the official files for {a} and {b}: "
+                f"{plural(len(movers), item)} changed."
+            )
+        else:
+            st.caption(f"Comparing {a} with {b}: {plural(len(movers), item)} changed price.")
+        if view.is_fuel:
+            movers = movers.merge(
+                view.latest[["product_id", "department"]].drop_duplicates("product_id"),
+                on="product_id",
+                how="left",
+            )
         config = {
-            "title": st.column_config.TextColumn("Product", width="large"),
-            "category": "Category",
+            "title": st.column_config.TextColumn(
+                LABEL_HEADER if view.is_fuel else "Product", width="large"
+            ),
+            "category": "Fuel" if view.is_fuel else "Category",
+            "department": "Department",
             "old_price": money_column("Was", view),
             "new_price": money_column("Now", view),
             "pct_change": pct_column("Change", view, signed=True),
         }
         cols = ["title", "category", "old_price", "new_price", "pct_change"]
+        if view.is_fuel:
+            cols.insert(2, "department")
         for heading, frame, none_text in (
             ("Biggest drops", biggest_drops(movers, TOP_N), "No price drops in this window."),
             ("Biggest rises", biggest_rises(movers, TOP_N), "No price rises in this window."),
@@ -68,11 +93,13 @@ else:
                 st.info(none_text, icon=":material/info:")
             else:
                 st.dataframe(frame[cols], hide_index=True, width="stretch", column_config=config)
+        if view.is_fuel:
+            st.caption(f"Ranked by % change. Fuels are compared only with themselves. {LABEL_NOTE}")
 
-st.subheader("Price history for one product")
+st.subheader(f"Price history for one {item}")
 labels = product_labels(view.latest)
 if not labels:
-    st.info("No products match the current filters.", icon=":material/info:")
+    st.info("Nothing matches the current filters.", icon=":material/info:")
 else:
     options = list(labels)
     default = 0
@@ -80,9 +107,24 @@ else:
         top = movers.loc[movers["pct_change"].abs().idxmax(), "product_id"]
         default = next((i for i, lbl in enumerate(options) if labels[lbl] == top), 0)
     choice = st.selectbox(
-        "Product (type to search)", options, index=default, key=f"product_{view.mode}"
+        f"{item.capitalize()} (type to search)", options, index=default, key=f"product_{view.mode}"
     )
     ph = price_history(view.history, labels[choice])
-    st.altair_chart(price_history_chart(ph), width="stretch")
-    if len(ph) > 1 and ph["price"].nunique() == 1:
-        st.caption(f"Price unchanged across {plural(len(ph), 'run')}.")
+    st.altair_chart(
+        price_history_chart(
+            ph,
+            view.symbol,
+            view.settings.price_decimals,
+            view.unit,
+            x_title="Day the official file covers" if view.is_fuel else "Run date (UTC)",
+        ),
+        width="stretch",
+    )
+    priced = ph.dropna(subset=["price"])
+    if len(ph) > len(priced):
+        st.caption(
+            f"Out of stock on {plural(len(ph) - len(priced), 'day')}: the official file gives "
+            "no price then, so those days have no point on the chart."
+        )
+    if len(priced) > 1 and priced["price"].nunique() == 1:
+        st.caption(f"Price unchanged across {plural(len(priced), 'run')}.")

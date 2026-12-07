@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from dashboard.fuel_views import attribution, attribution_markdown
 from dashboard.view import View
 
 MODE_LABELS: dict[str, str] = {
@@ -35,6 +36,13 @@ def selected_mode() -> str:
 
 def _switch_to_simulated() -> None:
     st.session_state[MODE_KEY] = MODE_LABELS["simulated"]
+
+
+LABEL_HEADER = "Label (fuel · postcode city · station id)"
+LABEL_NOTE = (
+    "The official file identifies stations by id and address only, so each row is labelled "
+    "fuel · postcode city · station id."
+)
 
 
 def empty_state(view: View, message: str, key: str) -> None:
@@ -78,7 +86,22 @@ def show_banners(view: View) -> None:
 
 def filter_caption(view: View) -> None:
     if view.is_filtered:
-        st.caption(f"Filtered view: {len(view.latest)} of {len(view.bundle.latest)} products.")
+        st.caption(
+            f"Filtered view: {len(view.latest):,} of {len(view.bundle.latest):,} {view.noun}."
+        )
+
+
+def show_attribution(view: View) -> None:
+    """Licence Ouverte attribution: source, licence and the publisher's last-update date.
+    Rendered under every fuel page."""
+    if not view.is_fuel:
+        return
+    a = attribution(view.report)
+    st.divider()
+    if a is None:
+        st.caption("Source attribution is missing from the fuel report.")
+        return
+    st.caption(attribution_markdown(a))
 
 
 def money_column(label: str, view: View | None = None) -> st.column_config.NumberColumn:

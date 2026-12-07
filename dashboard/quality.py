@@ -9,6 +9,17 @@ import pandas as pd
 
 from dashboard.contract import EXPECTED_EMPTY_FIELDS
 
+# Fields that are empty for a known reason, per data kind (reason shown on the page).
+EXPECTED_EMPTY: dict[str, dict[str, str]] = {
+    "books": {f: "not published by the source site" for f in EXPECTED_EMPTY_FIELDS},
+    "fuel": {
+        "brand": "not published in the open data",
+        "price": "empty on out-of-stock rows",
+        "price_updated_at": "empty on out-of-stock rows",
+        "shortage_since": "only set while a fuel is out of stock",
+    },
+}
+
 # run_log.csv (sample 1, 18 columns). Only run_date + status are required; the rest are
 # shown when present. Change-count columns (PRICE_CHANGE, ...) are deliberately NOT used: on
 # FAIL rows they describe a rejected run, not real price/stock events.
@@ -61,8 +72,8 @@ def counts_frame(counts: dict[str, Any] | None, label: str) -> pd.DataFrame:
     return df.sort_values(["count", label], ascending=[False, True]).reset_index(drop=True)
 
 
-def null_rate_frame(report: dict[str, Any]) -> pd.DataFrame:
-    """Null rate per field in %, flagging fields the source never publishes."""
+def null_rate_frame(report: dict[str, Any], kind: str = "books") -> pd.DataFrame:
+    """Null rate per field in %, flagging fields that are empty for a known reason."""
     rates = report.get("null_rate") or {}
     df = pd.DataFrame(
         {
@@ -70,7 +81,9 @@ def null_rate_frame(report: dict[str, Any]) -> pd.DataFrame:
             "null_pct": [float(v) * 100 for v in rates.values()],
         }
     )
-    df["expected_empty"] = df["field"].isin(EXPECTED_EMPTY_FIELDS)
+    reasons = EXPECTED_EMPTY.get(kind, {})
+    df["expected_empty"] = df["field"].isin(list(reasons))
+    df["reason"] = df["field"].map(reasons).fillna("")
     return df
 
 
@@ -98,11 +111,12 @@ class RunHistory:
     note: str
 
 
-def _label_runs(runs: pd.DataFrame) -> pd.DataFrame:
+def _label_runs(runs: pd.DataFrame, by_date: bool = False) -> pd.DataFrame:
     """A unique x-axis label per run: the start time when known (several runs a day are
-    possible), otherwise the run date."""
+    possible), otherwise the run date. Fuel runs are labelled by the day the file covers,
+    because a back-fill processes many days in one session."""
     dates = runs["run_date"].dt.strftime("%Y-%m-%d")
-    if "started_at" in runs.columns:
+    if "started_at" in runs.columns and not by_date:
         started = pd.to_datetime(runs["started_at"], errors="coerce", utc=True)
         label = started.dt.strftime("%Y-%m-%d %H:%M").fillna(dates)
     else:
@@ -130,9 +144,9 @@ def _from_run_log(run_log: pd.DataFrame) -> pd.DataFrame:
     if "failed_checks" in runs.columns:
         runs["failed_checks"] = runs["failed_checks"].astype("string").fillna("")
     if "error_message" in runs.columns:
-        # Errors only make sense on FAIL rows; keep PASS rows clean.
+        # Messages only make sense on FAIL / SKIPPED rows; keep PASS rows clean.
         msg = runs["error_message"].astype("string").fillna("")
-        runs["error_message"] = msg.where(runs["status"] == "FAIL", "")
+        runs["error_message"] = msg.where(runs["status"].isin(["FAIL", "SKIPPED"]), "")
     sort_cols = ["run_date", "started_at"] if "started_at" in runs.columns else ["run_date"]
     return runs.sort_values(sort_cols, kind="stable").reset_index(drop=True)
 
@@ -142,10 +156,16 @@ def run_history(
     history: pd.DataFrame,
     run_log: pd.DataFrame | None,
     mode: str = "books",
+    kind: str = "books",
 ) -> RunHistory:
     if run_log is not None and not run_log.empty:
-        runs = _label_runs(_from_run_log(run_log))
-        if mode == "simulated":
+        runs = _label_runs(_from_run_log(run_log), by_date=kind == "fuel")
+        if kind == "fuel":
+            note = (
+                "From the fuel pipeline's run log: one row per daily file, including skipped "
+                "and failed days. Dates are the day each official file covers."
+            )
+        elif mode == "simulated":
             note = "From the simulated run log (every run, including the simulated failure)."
         else:
             note = "From the pipeline's run log (every run, including failures)."
@@ -167,7 +187,9 @@ def run_history(
         )
         per_run = pd.concat([per_run, fail], ignore_index=True)
     runs = per_run.sort_values("run_date")[["run_date", "status", "rows"]].reset_index(drop=True)
-    if mode == "simulated":
+    if kind == "fuel":
+        note = "No fuel run log available: one bar per daily history file (successful runs only)."
+    elif mode == "simulated":
         note = "One bar per day in the simulated history."
     else:
         note = (

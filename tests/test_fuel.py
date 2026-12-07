@@ -218,3 +218,95 @@ def test_department_filter_and_cent_price_range() -> None:
     assert (opts.price_floor, opts.price_ceil) == (0.85, 1.71)
     out = apply_filters(latest, Filters(departments=("Nord",)))
     assert out["product_id"].tolist() == ["a", "c"]
+
+
+# ---------- step 3: fuel views ----------
+
+
+def _views_latest() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "product_id": ["1-Gazole", "2-Gazole", "1-E85", "3-SP98", "3-Gazole", "4-Gazole"],
+            "station_id": ["1", "2", "1", "3", "3", "4"],
+            "title": ["g1", "g2", "e1", "s3", "g3", "g4"],
+            "category": ["Gazole", "Gazole", "E85", "SP98", "Gazole", "Gazole"],
+            "department": ["Nord", "Nord", "Nord", "Gironde", "Gironde", "Gironde"],
+            "price": [1.70, 1.80, 0.86, 2.00, None, None],
+            "stock_status": ["IN_STOCK"] * 4 + ["OUT_OF_STOCK"] * 2,
+            "shortage_since": pd.to_datetime(
+                [None, None, None, None, "2026-12-01T08:00:00Z", "2025-01-01T08:00:00Z"],
+                utc=True,
+            ),
+            "run_date": pd.Timestamp("2026-12-06"),
+            "anomaly_flags": [""] * 6,
+        }
+    )
+
+
+def test_fuel_kpis_use_median_gazole_never_a_cross_fuel_average() -> None:
+    from dashboard.fuel_views import compute_fuel_kpis
+
+    changes = pd.DataFrame({"change_type": ["PRICE_CHANGE", "OUT_OF_STOCK"]})
+    k = compute_fuel_kpis(_views_latest(), changes, {"status": "SKIPPED"})
+    assert k.median_headline == pytest.approx(1.75)  # Gazole only; E85 and SP98 ignored
+    assert (k.prices_tracked, k.stations, k.departments) == (6, 4, 2)
+    assert k.pct_available == pytest.approx(4 / 6 * 100)
+    assert k.price_changes == 1 and k.status == "SKIPPED"
+
+
+def test_median_per_fuel_in_fixed_order() -> None:
+    from dashboard.fuel_views import median_per_fuel
+
+    out = median_per_fuel(_views_latest())
+    assert out["category"].tolist() == ["Gazole", "SP98", "E85"]
+    assert out["prices"].tolist() == [2, 1, 1]
+
+
+def test_ongoing_outages_split_at_30_days() -> None:
+    from dashboard.fuel_views import BUCKET_OLDER, BUCKET_RECENT, ongoing_outages
+
+    out = ongoing_outages(_views_latest())
+    assert out["title"].tolist() == ["g3", "g4"]
+    assert out["days_out"].tolist()[0] == 5
+    assert out["bucket"].tolist() == [BUCKET_RECENT, BUCKET_OLDER]
+
+
+def test_attribution_formats_publisher_date() -> None:
+    from dashboard.fuel_views import attribution, attribution_markdown
+
+    a = attribution(
+        {
+            "source": {
+                "name": "Prix des carburants",
+                "page": "https://example.org/p",
+                "licence": "Licence Ouverte",
+                "licence_url": "https://example.org/l",
+                "last_modified": "Sun, 06 Dec 2026 23:27:08 GMT",
+            }
+        }
+    )
+    assert a is not None and a.last_modified == "2026-12-06 23:27 UTC"
+    assert "Licence Ouverte" in attribution_markdown(a)
+
+
+def test_fuel_null_reasons_and_skipped_messages_kept() -> None:
+    from dashboard import quality
+
+    rates = quality.null_rate_frame({"null_rate": {"brand": 1.0, "price": 0.1, "city": 0}}, "fuel")
+    assert rates.set_index("field")["expected_empty"].to_dict() == {
+        "brand": True,
+        "price": True,
+        "city": False,
+    }
+    log = pd.DataFrame(
+        {
+            "run_date": pd.to_datetime(["2026-12-05", "2026-12-06"]),
+            "status": ["SKIPPED", "PASS"],
+            "rows_clean": [0, 36000],
+            "started_at": ["2026-12-06T16:00:00Z", "2026-12-06T16:00:05Z"],
+            "error_message": ["file not published", "ignored"],
+        }
+    )
+    runs = quality.run_history({}, pd.DataFrame(), log, mode="fuel", kind="fuel").runs
+    assert runs["run_label"].tolist() == ["2026-12-05", "2026-12-06"]  # by file day
+    assert runs["error_message"].tolist() == ["file not published", ""]

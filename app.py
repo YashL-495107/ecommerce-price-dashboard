@@ -13,7 +13,7 @@ import streamlit as st
 from dashboard.cache import CFG, get_bundle, refresh
 from dashboard.filters import Filters, filter_options
 from dashboard.loaders import DataUnavailableError
-from dashboard.ui import MODE_KEY, MODE_LABELS, selected_mode, show_banners
+from dashboard.ui import MODE_KEY, MODE_LABELS, selected_mode, show_attribution, show_banners
 from dashboard.view import build_view
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -22,15 +22,32 @@ st.set_page_config(
     page_title="Price & Stock Dashboard", page_icon=":material/monitoring:", layout="wide"
 )
 
-PAGES = [
-    st.Page("app_pages/overview.py", title="Overview", icon=":material/dashboard:", default=True),
-    st.Page("app_pages/quality.py", title="Data quality", icon=":material/verified:"),
-    st.Page("app_pages/movement.py", title="Price movement", icon=":material/trending_up:"),
-    st.Page("app_pages/stock.py", title="Stock alerts", icon=":material/inventory_2:"),
-    st.Page("app_pages/categories.py", title="Categories", icon=":material/category:"),
-    st.Page("app_pages/download.py", title="Download", icon=":material/download:"),
-]
-nav = st.navigation(PAGES)
+
+def build_pages(is_fuel: bool) -> list:
+    """Same page files in every mode; fuel gets fuel wording."""
+    return [
+        st.Page(
+            "app_pages/overview.py", title="Overview", icon=":material/dashboard:", default=True
+        ),
+        st.Page("app_pages/quality.py", title="Data quality", icon=":material/verified:"),
+        st.Page("app_pages/movement.py", title="Price movement", icon=":material/trending_up:"),
+        st.Page(
+            "app_pages/stock.py",
+            title="Fuel outages" if is_fuel else "Stock alerts",
+            icon=":material/inventory_2:",
+        ),
+        st.Page(
+            "app_pages/categories.py",
+            title="Fuel types" if is_fuel else "Categories",
+            icon=":material/category:",
+        ),
+        st.Page("app_pages/download.py", title="Download", icon=":material/download:"),
+    ]
+
+
+# The radio's value from the previous run decides the page titles (fuel is the default).
+mode = selected_mode()
+nav = st.navigation(build_pages(CFG.modes[mode].kind == "fuel"))
 
 with st.sidebar:
     st.radio("Data mode", list(MODE_LABELS.values()), key=MODE_KEY)
@@ -107,4 +124,8 @@ with st.sidebar:
     )
 
 show_banners(view)
-nav.run()
+try:
+    nav.run()
+finally:
+    # Under every fuel page, even one that stops early (Licence Ouverte attribution).
+    show_attribution(view)

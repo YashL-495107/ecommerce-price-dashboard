@@ -42,11 +42,26 @@ class View:
         return self.bundle.kind == "fuel"
 
     @property
+    def noun(self) -> str:
+        """What one row is, for captions."""
+        return "station prices" if self.is_fuel else "products"
+
+    @property
+    def unit(self) -> str:
+        """Price unit suffix: fuel is priced per litre."""
+        return "/L" if self.is_fuel else ""
+
+    @property
     def symbol(self) -> str:
         return self.settings.currency_symbol
 
     def money(self, value: float | None) -> str:
         return fmt_money(value, self.settings.currency_symbol, self.settings.price_decimals)
+
+    def price(self, value: float | None) -> str:
+        """Money with the unit, e.g. "€1.679/L"; "–" when missing."""
+        text = self.money(value)
+        return text if text == "–" else text + self.unit
 
     def pct(self, value: float | None, signed: bool = False) -> str:
         return fmt_pct(value, signed, self.settings.pct_decimals)
