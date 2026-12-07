@@ -65,7 +65,7 @@ def _to_bool(series: pd.Series) -> pd.Series:
 def derive_label(df: pd.DataFrame) -> pd.Series:
     """Sample 1's derived label: 'fuel · postcode city · #station_id'.
 
-    The open data has no station names; this label is built from published fields only.
+    The open data identifies stations by id and address only; this label uses published fields.
     Used for history rows of products no longer in latest.csv.
     """
     return (

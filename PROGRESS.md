@@ -1,7 +1,7 @@
 # Progress
 
 ## Status: v2 in progress — fuel prices (real) as the default mode (plan approved 2026-12-07)
-Build steps: 1 data layer ✅ · 2 three-mode sidebar/filters/formatting ✅ · 3 pages + attribution ✅ · 4 map page ✅ · 5 fallback slice + full AppTest matrix · 6 docs, screenshots, marketing, PR.
+Build steps: 1 data layer ✅ · 2 three-mode sidebar/filters/formatting ✅ · 3 pages + attribution ✅ · 4 map page ✅ · 5 fallback slice + full AppTest matrix ✅ · 6 docs, screenshots, marketing, PR.
 
 ## v1 status: COMPLETE (2026-12-06)
 Sample 3 is live at https://ecommerce-price-dashboard.streamlit.app/ and every Definition-of-done item in BRIEF.md section 7 is met:
@@ -69,6 +69,12 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 - v2 step 4 (Station map) done: fuel-only page between Fuel types and Download. pydeck scatter of stations with a price for the chosen fuel (Gazole by default), 5 equal-count price bands in one blue hue (light = cheaper), legend with € ranges and station counts, tooltip with label, €/L price and when the station set it; out-of-stock stations and stations without coordinates are counted in a caption, not drawn. The view is fitted to the stations (all 5 departments visible).
 - Sandbox: the proxy blocks `basemaps.cartocdn.com` (CONNECT 403), so the map background doesn't load in local screenshots. The browser loads it directly on the deployed app; not worked around.
 
+- v2 step 5 (tests) done: 130 passed, 6 skipped (ruff clean).
+  - AppTest matrix: every page × fuel/books/simulated × live/offline; the map page in fuel only. Each run checks: no exception, SIMULATED label only in simulated, Licence Ouverte attribution on every fuel page and nowhere else, "station name" never on screen.
+  - Fuel-specific AppTests: fuel is the default mode (median Gazole KPI, no "average" KPI, publisher date shown), the 30-day outage split, fallback texts (snapshot wording, never "downloaded"), and a SKIPPED day injected into a copy of the snapshot's run log (yellow callout with its message, "1 skipped", one SKIPPED row).
+  - Snapshot test: fuel slice loads offline with 5 departments, daily history, run log, source block, outages and price changes.
+  - Source check: no file in app_pages/, dashboard/ or app.py contains "station name".
+
 ## Decisions
 - Run history uses `run_log.csv` when present (only `run_date` + `status` required; row count read from `rows_clean`, `rows` or `rows_scraped`). Until then: history.parquet (successful runs only) + latest report, labelled as such.
 - Altair for charts: Streamlit already depends on it, so it adds no install weight.
@@ -118,4 +124,4 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- v2 step 5: AppTest matrix for every page × fuel/books/simulated × live/offline (map in fuel only), attribution on every fuel page, "station name" never on screen, SKIPPED callout, fuel stale rule; snapshot tests for the fuel slice.
+- v2 step 6: README leading with fuel, screenshots (fuel Overview, Price movement, Fuel outages, Station map, plus the rest), marketing/ with real fuel numbers, merge origin/main, open the PR.
