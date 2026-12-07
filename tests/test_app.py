@@ -22,7 +22,7 @@ PAGES = [
     "app_pages/categories.py",
     "app_pages/download.py",
 ]
-MODES = {"real": "Real data (live, updated daily)", "simulated": "Simulated demo"}
+MODES = {"books": "Real data (live, updated daily)", "simulated": "Simulated demo"}
 SIM_TEXT = "SIMULATED DATA"
 
 
@@ -56,7 +56,7 @@ def all_text(at: AppTest) -> str:
     return "\n".join(str(p) for p in parts)
 
 
-@pytest.mark.parametrize("mode", ["real", "simulated"])
+@pytest.mark.parametrize("mode", ["books", "simulated"])
 @pytest.mark.parametrize("page", PAGES)
 def test_page_renders(page: str, mode: str, source: str) -> None:
     at = run_page(page, mode)
@@ -73,7 +73,7 @@ def test_page_renders(page: str, mode: str, source: str) -> None:
 
 
 def test_switch_button_moves_to_simulated(source: str) -> None:
-    at = run_page(PAGES[0], "real")
+    at = run_page(PAGES[0], "books")
     buttons = [b for b in at.button if b.label == "Switch to simulated demo"]
     assert buttons, "real mode should offer the demo when nothing changed"
     buttons[0].click()
@@ -90,7 +90,7 @@ def test_movement_slider_is_clamped(source: str) -> None:
 def test_fallback_texts(source: str) -> None:
     if source != "offline":
         pytest.skip("fallback only")
-    at = run_page("app_pages/quality.py", "real")
+    at = run_page("app_pages/quality.py", "books")
     text = all_text(at)
     assert "Showing bundled snapshot from" in text
     assert "describes the full 300-row run, not the 50-row snapshot" in text

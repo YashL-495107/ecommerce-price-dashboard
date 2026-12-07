@@ -11,14 +11,14 @@ from dashboard.view import build_view
 NOW = pd.Timestamp("2026-12-03T10:00:00Z")
 
 
-def bundle(latest, history, changes, report, mode="real") -> DataBundle:
+def bundle(latest, history, changes, report, mode="books") -> DataBundle:
     return DataBundle(mode, "live", latest, history, changes, report)
 
 
 def test_build_view_unfiltered_keeps_everything(latest, history, changes, report) -> None:
     v = build_view(bundle(latest, history, changes, report), Filters(), NOW, 36)
     assert len(v.latest) == 3 and len(v.history) == len(history) and len(v.changes) == 2
-    assert not v.is_filtered and v.is_real and not v.is_fallback
+    assert not v.is_filtered and v.is_books and not v.is_fallback
 
 
 def test_build_view_filters_history_and_changes(latest, history, changes, report) -> None:
@@ -39,7 +39,7 @@ def test_export_has_bom_and_round_trips(latest) -> None:
 
 def test_export_filename_marks_simulated() -> None:
     day = pd.Timestamp("2026-12-03")
-    assert export_filename("real", day) == "products_2026-12-03.csv"
+    assert export_filename("books", day) == "products_2026-12-03.csv"
     assert export_filename("simulated", day) == "products_2026-12-03_SIMULATED.csv"
 
 

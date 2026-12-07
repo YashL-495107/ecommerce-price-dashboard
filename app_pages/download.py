@@ -15,7 +15,7 @@ st.write(
     f"**{len(table):,} products** from the latest run, with the sidebar filters applied. "
     "The file is UTF-8 with a BOM, so Excel shows £ and accented titles correctly."
 )
-if not view.is_real:
+if view.mode == "simulated":
     st.caption("Simulated rows keep `is_simulated = true` and the file name ends in _SIMULATED.")
 if view.is_fallback:
     st.caption("Live data is unavailable: this file contains the bundled snapshot.")

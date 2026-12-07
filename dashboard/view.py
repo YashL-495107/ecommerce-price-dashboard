@@ -26,8 +26,9 @@ class View:
         return self.bundle.mode
 
     @property
-    def is_real(self) -> bool:
-        return self.bundle.mode == "real"
+    def is_books(self) -> bool:
+        """The books sandbox: real but static, so empty movement needs explaining."""
+        return self.bundle.mode == "books"
 
     @property
     def is_fallback(self) -> bool:

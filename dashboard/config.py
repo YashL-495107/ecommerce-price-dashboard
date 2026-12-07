@@ -12,7 +12,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG_PATH = ROOT / "config.yaml"
 
-MODES = ("real", "simulated")
+MODES = ("books", "simulated")
 
 
 @dataclass(frozen=True)

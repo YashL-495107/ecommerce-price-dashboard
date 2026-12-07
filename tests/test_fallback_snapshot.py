@@ -10,7 +10,7 @@ def offline(path: str) -> bytes:
     raise FetchError(path, "network error: offline (test)")
 
 
-@pytest.mark.parametrize("mode", ["real", "simulated"])
+@pytest.mark.parametrize("mode", ["books", "simulated"])
 def test_snapshot_loads_offline(cfg, mode) -> None:
     bundle = load_bundle(mode, cfg, offline, lambda p: read_fallback(cfg.fallback_dir, p))
     assert bundle.source == "fallback"
@@ -20,7 +20,7 @@ def test_snapshot_loads_offline(cfg, mode) -> None:
 
 
 def test_real_snapshot_is_small(cfg) -> None:
-    bundle = load_bundle("real", cfg, offline, lambda p: read_fallback(cfg.fallback_dir, p))
+    bundle = load_bundle("books", cfg, offline, lambda p: read_fallback(cfg.fallback_dir, p))
     assert len(bundle.latest) <= 50
 
 

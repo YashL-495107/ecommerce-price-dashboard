@@ -130,14 +130,14 @@ def test_formatting() -> None:
 
 
 def test_freshness_real_live(latest) -> None:
-    f = describe_freshness(latest, NOW, "real", "live", 36)
+    f = describe_freshness(latest, NOW, "books", "live", 36)
     assert f.text == "Data as of 2026-12-03 (UTC), last scraped 3 hours ago"
     assert not f.is_stale
 
 
 def test_freshness_real_stale(latest) -> None:
     later = NOW + pd.Timedelta(hours=40)
-    assert describe_freshness(latest, later, "real", "live", 36).is_stale
+    assert describe_freshness(latest, later, "books", "live", 36).is_stale
 
 
 def test_freshness_simulated_never_stale(latest) -> None:
@@ -149,6 +149,6 @@ def test_freshness_simulated_never_stale(latest) -> None:
 
 def test_freshness_fallback_never_implies_live(latest) -> None:
     later = NOW + pd.Timedelta(days=30)
-    f = describe_freshness(latest, later, "real", "fallback", 36)
+    f = describe_freshness(latest, later, "books", "fallback", 36)
     assert f.text == "Showing bundled snapshot from 2026-12-03, live data unavailable"
     assert not f.is_stale

@@ -39,7 +39,7 @@ def main() -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         return out
 
-    real = cfg.files["real"]
+    real = cfg.files["books"]
     latest = pd.read_csv(io.BytesIO(get(real["latest"])), encoding="utf-8-sig", dtype=str)
     latest = latest.head(REAL_PRODUCTS)
     keep = set(latest["product_id"])

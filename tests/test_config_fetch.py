@@ -9,7 +9,7 @@ from dashboard.config import load_config
 def test_load_config_has_both_modes() -> None:
     cfg = load_config()
     assert cfg.base_url.startswith("https://raw.githubusercontent.com/")
-    assert {"latest", "history", "changes", "report"} <= set(cfg.files["real"])
+    assert {"latest", "history", "changes", "report"} <= set(cfg.files["books"])
     assert {"latest", "history", "changes", "report"} <= set(cfg.files["simulated"])
     assert cfg.fallback_dir.is_absolute()
 

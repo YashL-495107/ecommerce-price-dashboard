@@ -27,7 +27,7 @@ from dashboard.fetch import FetchError
 
 logger = logging.getLogger(__name__)
 
-Mode = Literal["real", "simulated"]
+Mode = Literal["books", "simulated"]
 Source = Literal["live", "fallback"]
 GetBytes = Callable[[str], bytes]
 
@@ -213,7 +213,7 @@ def load_bundle(mode: Mode, cfg: Config, live_get: GetBytes, fallback_get: GetBy
         problems=problems,
         notes=notes,
     )
-    if mode == "real":
+    if mode == "books":
         flagged = int(bundle.latest["is_simulated"].sum())
         if flagged:
             notes.append(f"{flagged} rows in the real feed are marked is_simulated=true")

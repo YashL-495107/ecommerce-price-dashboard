@@ -7,7 +7,7 @@ import streamlit as st
 from dashboard.view import View
 
 MODE_LABELS: dict[str, str] = {
-    "real": "Real data (live, updated daily)",
+    "books": "Real data (live, updated daily)",
     "simulated": "Simulated demo",
 }
 MODE_KEY = "mode_choice"
@@ -27,8 +27,8 @@ def current_view() -> View:
 
 
 def selected_mode() -> str:
-    label = st.session_state.get(MODE_KEY, MODE_LABELS["real"])
-    return "simulated" if label == MODE_LABELS["simulated"] else "real"
+    label = st.session_state.get(MODE_KEY, MODE_LABELS["books"])
+    return "simulated" if label == MODE_LABELS["simulated"] else "books"
 
 
 def _switch_to_simulated() -> None:
@@ -36,8 +36,8 @@ def _switch_to_simulated() -> None:
 
 
 def empty_state(view: View, message: str, key: str) -> None:
-    """Explain an empty result. In real mode, offer the simulated demo in one click."""
-    if view.is_real:
+    """Explain an empty result. In books mode, explain the static site and offer the demo."""
+    if view.is_books:
         st.info(f"{message} {STATIC_SITE}", icon=":material/info:")
         st.button(
             "Switch to simulated demo",

@@ -6,7 +6,7 @@ source:
 # File paths inside sample 1, per data mode. The fallback snapshot in
 # fallback_data/ mirrors these same paths.
 files:
-  real:
+  books:
     latest: data/latest.csv
     history: data/history.parquet
     changes: data/changes_latest.csv

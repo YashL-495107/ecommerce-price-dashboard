@@ -141,7 +141,7 @@ def run_history(
     report: dict[str, Any],
     history: pd.DataFrame,
     run_log: pd.DataFrame | None,
-    mode: str = "real",
+    mode: str = "books",
 ) -> RunHistory:
     if run_log is not None and not run_log.empty:
         runs = _label_runs(_from_run_log(run_log))
