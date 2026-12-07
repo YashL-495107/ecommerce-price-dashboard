@@ -6,6 +6,16 @@ source:
 # File paths inside sample 1, per data mode. The fallback snapshot in
 # fallback_data/ mirrors these same paths.
 files:
+  # Real fuel prices for 5 French departments (official open data, Licence Ouverte).
+  # History is one immutable parquet file per day; raw URLs can't list a folder, so the
+  # dashboard finds the days from history/index.json when it exists, else from the run log.
+  fuel:
+    latest: data/fuel/latest.csv
+    changes: data/fuel/changes_latest.csv
+    report: reports/fuel/latest.json
+    run_log: reports/fuel/run_log.csv
+    history_dir: data/fuel/history
+    history_manifest: data/fuel/history/index.json
   books:
     latest: data/latest.csv
     history: data/history.parquet
@@ -22,8 +32,32 @@ files:
 fallback_dir: fallback_data
 
 cache:
-  live_ttl_seconds: 3600     # how long a successful download is reused
-  retry_after_seconds: 300   # after a failed download, try live again this soon
+  live_ttl_seconds: 3600       # how long a successful download is reused
+  retry_after_seconds: 300     # after a failed download, try live again this soon
+  history_ttl_seconds: 86400   # daily fuel history files never change once published
 
+# How each mode's data is shown. "kind" picks the data contract (books or fuel).
+modes:
+  fuel:
+    kind: fuel
+    currency_symbol: "€"
+    price_decimals: 3        # € per litre
+    pct_decimals: 2          # daily fuel moves are small (-0.05% is common)
+    stale_after_days: 2      # same rule as sample 1: newest file day more than 2 days old
+    history_days: 31         # daily files loaded for price movement (slider max 30)
+  books:
+    kind: books
+    currency_symbol: "£"
+    price_decimals: 2
+    pct_decimals: 1
+    stale_after_hours: 36
+  simulated:
+    kind: books
+    currency_symbol: "£"
+    price_decimals: 2
+    pct_decimals: 1
+    stale_after_hours: 36
+
+# Kept for the books pages until they read the per-mode settings above.
 stale_after_hours: 36
 currency_symbol: "£"

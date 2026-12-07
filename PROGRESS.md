@@ -1,6 +1,9 @@
 # Progress
 
-## Status: COMPLETE (2026-12-06)
+## Status: v2 in progress — fuel prices (real) as the default mode (plan approved 2026-12-07)
+Build steps: 1 data layer ✅ · 2 three-mode sidebar/filters/formatting · 3 pages + attribution · 4 map page · 5 fallback slice + full AppTest matrix · 6 docs, screenshots, marketing, PR.
+
+## v1 status: COMPLETE (2026-12-06)
 Sample 3 is live at https://ecommerce-price-dashboard.streamlit.app/ and every Definition-of-done item in BRIEF.md section 7 is met:
 deployed, refreshes daily without redeploy (within the 1 h cache), works in both modes (real explains empty states, simulated always labelled),
 survives failed fetches with the fallback banner, tests + CI green (ruff + pytest on 3.11 and 3.13), README and marketing files written.
@@ -38,6 +41,13 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 
 - Sample 1's new demo replay wired in: simulated run history reads `sample_output/simulated/reports/run_log_SIMULATED.csv` (6 runs, 2026-12-04 a simulated selector_health FAIL). Failed runs get a red callout with the full error message under the table. Fallback snapshot rebuilt 2026-12-06 (now includes both run logs). Screenshots retaken: data_quality_simulated (new), price_movement_simulated and stock_alerts_simulated (the old 11-29/30 data is gone). 85 tests pass, 1 skipped by design.
 
+- v2 step 1 (fuel data layer) done:
+  - Internal mode "real" renamed "books" (fuel is real too). UI labels unchanged until step 2.
+  - `config.yaml`: fuel paths, per-mode settings (`modes:` kind, currency, decimals, stale rule, history days), 24 h cache for daily history files.
+  - `dashboard/fuel.py`: fuel contract checks (latest 25 columns, changes, history 12 columns, report incl. `source.*` attribution keys), codes kept as text, history discovery (manifest first, else run-log PASS days), parallel download of 31 daily files, labels from latest.csv or rebuilt with sample 1's pattern.
+  - Live check: 31 days / 135,873 history rows load in about 2.6 s cold; rebuild with cached history about 0.5 s.
+  - 98 tests pass (1 skipped by design).
+
 ## Decisions
 - Run history uses `run_log.csv` when present (only `run_date` + `status` required; row count read from `rows_clean`, `rows` or `rows_scraped`). Until then: history.parquet (successful runs only) + latest report, labelled as such.
 - Altair for charts: Streamlit already depends on it, so it adds no install weight.
@@ -69,11 +79,15 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 - Couldn't verify the live app from the cloud session: its network proxy blocks ecommerce-price-dashboard.streamlit.app. The user's own verification is the record.
 - The run log is read from the same source as the other files (live with live, snapshot with snapshot), so run history always matches the data on screen.
 - Failed runs get a full-width callout because the error message is too long for a table cell.
+- v2: fuel history days come from `data/fuel/history/index.json` when it exists, otherwise from PASS rows of the fuel run log (user approved; sample 1 is adding the manifest). Switches automatically.
+- v2: a missing fuel history day is a note, not a fallback: latest/changes/report stay one consistent set. Live and snapshot are still never mixed (history comes from wherever the required files came from).
+- v2: fuel `source.name/page/licence/licence_url/last_modified` are required report keys, because the licence requires attribution on every page.
+- v2: daily fuel history files are cached 24 h (immutable); the manifest and latest files keep the 1 h cache.
+- v2: fuel history has no title column; labels come from latest.csv, or are rebuilt as "fuel · postcode city · #station_id" (verified identical to sample 1's titles on all 4,408 live rows).
+- v2: no cross-fuel average anywhere; headline price is median Gazole plus a median-per-fuel row.
+- v2: fuel € per litre with 3 decimals, % with 2 decimals; books unchanged.
+- v2: fuel stale warning follows sample 1's rule (newest file day more than 2 days old), not the books 36 h rule.
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- Nothing required. Optional follow-ups, only if the user asks:
-  - Replace the GitHub hire-me link with Upwork/Fiverr once those profiles exist (TODO comment in README).
-  - Record the 60-second demo video (marketing/demo_script.md) and replace screenshots with a GIF if wanted.
-  - Ideas from the final report: a "days since last FAIL" KPI and failure/staleness alerts; refresh fallback_data/ periodically (re-run scripts/make_fallback.py).
-- If sample 1 changes its output contract, update dashboard/contract.py and config.yaml, then rebuild fallback_data/.
+- v2 step 2: three-mode sidebar ("Fuel prices – France (real, daily)" default, "Books (sandbox)", "Simulated demo"), department filter, per-mode formatting and stale rule.

@@ -2,6 +2,10 @@
 
 Rule: if any required file of a mode fails (download error or broken contract), the whole
 mode is loaded from the bundled snapshot. That way live and snapshot data are never mixed.
+
+Two kinds of data: "books" (one history file) and "fuel" (one history file per day, see
+dashboard/fuel.py). The optional run log and the fuel history always come from the same
+place as the required files.
 """
 
 from __future__ import annotations
@@ -15,6 +19,7 @@ from typing import Any, Literal
 
 import pandas as pd
 
+from dashboard import fuel
 from dashboard.config import Config
 from dashboard.contract import (
     EXPECTED_COLUMNS,
@@ -27,11 +32,14 @@ from dashboard.fetch import FetchError
 
 logger = logging.getLogger(__name__)
 
-Mode = Literal["books", "simulated"]
+Mode = Literal["fuel", "books", "simulated"]
 Source = Literal["live", "fallback"]
 GetBytes = Callable[[str], bytes]
 
-REQUIRED_FILES: tuple[str, ...] = ("latest", "history", "changes", "report")
+REQUIRED_FILES: dict[str, tuple[str, ...]] = {
+    "books": ("latest", "history", "changes", "report"),
+    "fuel": ("latest", "changes", "report"),  # fuel history is loaded day by day afterwards
+}
 
 
 class DataUnavailableError(Exception):
@@ -53,6 +61,8 @@ class DataBundle:
     run_log: pd.DataFrame | None = None
     problems: list[str] = field(default_factory=list)  # why we fell back, contract notes
     notes: list[str] = field(default_factory=list)  # informational, not errors
+    kind: str = "books"  # "books" or "fuel": which contract the frames follow
+    history_source: str = "file"  # fuel: "manifest", "run_log" or "none"
 
 
 # ---------- parsing ----------
@@ -121,8 +131,19 @@ def normalize_run_log(df: pd.DataFrame) -> pd.DataFrame:
     return out.sort_values("run_date").reset_index(drop=True)
 
 
-def parse_file(name: str, path: str, data: bytes) -> pd.DataFrame | dict[str, Any]:
+FUEL_PARSERS: dict[str, Callable[[str, bytes], Any]] = {
+    "latest": fuel.parse_latest,
+    "changes": fuel.parse_changes,
+    "report": fuel.parse_report,
+}
+
+
+def parse_file(
+    name: str, path: str, data: bytes, kind: str = "books"
+) -> pd.DataFrame | dict[str, Any]:
     """Parse and validate one required file. Raises ContractError if columns/keys are missing."""
+    if kind == "fuel":
+        return FUEL_PARSERS[name](path, data)
     if name == "report":
         report = read_json_bytes(data)
         missing = missing_report_keys(report)
@@ -140,15 +161,15 @@ def parse_file(name: str, path: str, data: bytes) -> pd.DataFrame | dict[str, An
 
 
 def _load_required(
-    paths: dict[str, str], get_bytes: GetBytes
+    paths: dict[str, str], get_bytes: GetBytes, kind: str = "books"
 ) -> tuple[dict[str, Any] | None, list[str]]:
     """Load every required file with one getter. Returns (parsed, problems)."""
     parsed: dict[str, Any] = {}
     problems: list[str] = []
-    for name in REQUIRED_FILES:
+    for name in REQUIRED_FILES[kind]:
         path = paths[name]
         try:
-            parsed[name] = parse_file(name, path, get_bytes(path))
+            parsed[name] = parse_file(name, path, get_bytes(path), kind)
         except ContractError as exc:
             missing = ", ".join(exc.missing)
             problems.append(f"{path} does not match the data contract. Missing: {missing}")
@@ -185,11 +206,13 @@ def _load_run_log(path: str | None, get_bytes: GetBytes) -> tuple[pd.DataFrame |
 
 def load_bundle(mode: Mode, cfg: Config, live_get: GetBytes, fallback_get: GetBytes) -> DataBundle:
     paths = cfg.files[mode]
-    parsed, problems = _load_required(paths, live_get)
+    settings = cfg.modes[mode]
+    kind = settings.kind
+    parsed, problems = _load_required(paths, live_get, kind)
     source: Source = "live"
     if parsed is None:
         logger.warning("live %s data unavailable, using fallback: %s", mode, problems)
-        parsed, fallback_problems = _load_required(paths, fallback_get)
+        parsed, fallback_problems = _load_required(paths, fallback_get, kind)
         source = "fallback"
         if parsed is None:
             raise DataUnavailableError(problems + fallback_problems)
@@ -197,10 +220,25 @@ def load_bundle(mode: Mode, cfg: Config, live_get: GetBytes, fallback_get: GetBy
     # The run log comes from the same place as the other files, so the run history always
     # matches the data on screen (live with live, snapshot with snapshot).
     notes: list[str] = []
-    run_log_get = live_get if source == "live" else fallback_get
-    run_log, note = _load_run_log(paths.get("run_log"), run_log_get)
+    get = live_get if source == "live" else fallback_get
+    run_log, note = _load_run_log(paths.get("run_log"), get)
     if note:
         notes.append(note)
+
+    history_source = "file"
+    if kind == "fuel":
+        plan, plan_notes = fuel.plan_history(
+            get,
+            paths["history_dir"],
+            paths.get("history_manifest"),
+            run_log,
+            parsed["latest"]["run_date"].max(),
+            settings.history_days,
+        )
+        history, history_notes = fuel.load_history(plan, get, parsed["latest"])
+        parsed["history"] = history
+        history_source = plan.source
+        notes.extend(plan_notes + history_notes)
 
     bundle = DataBundle(
         mode=mode,
@@ -212,6 +250,8 @@ def load_bundle(mode: Mode, cfg: Config, live_get: GetBytes, fallback_get: GetBy
         run_log=run_log,
         problems=problems,
         notes=notes,
+        kind=kind,
+        history_source=history_source,
     )
     if mode == "books":
         flagged = int(bundle.latest["is_simulated"].sum())
