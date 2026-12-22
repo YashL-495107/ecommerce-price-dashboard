@@ -60,3 +60,19 @@ def test_every_chart_builds(latest, history, report) -> None:
     ]
     for chart in specs:
         assert chart.to_dict()  # raises if the spec is invalid
+
+
+def test_run_axis_keeps_full_labels_for_a_few_runs() -> None:
+    labels = ["2026-12-04 06:31", "2026-12-05 06:30", "2026-12-06 06:29"]
+    axis = charts.run_axis(labels).to_dict()
+    assert "values" not in axis and "labelExpr" not in axis
+
+
+def test_run_axis_for_many_runs_has_few_flat_date_labels() -> None:
+    days = pd.date_range("2026-11-06", periods=46).strftime("%Y-%m-%d").tolist()
+    labels = days[:44] + ["2026-12-20 #2"] + days[44:]  # 47 runs, one retried day
+    axis = charts.run_axis(labels).to_dict()
+    assert len(axis["values"]) <= charts.MAX_RUN_TICKS + 1
+    assert axis["values"][0] == labels[0] and set(axis["values"]) <= set(labels)
+    assert axis["labelAngle"] == 0 and axis["labelLimit"] == 0  # no rotation, no truncation
+    assert "utcFormat" in axis["labelExpr"] and "%b %-d" in axis["labelExpr"]
