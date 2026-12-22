@@ -173,3 +173,22 @@ def test_window_flags_mark_movers_with_a_flag_inside_the_window() -> None:
     movers = price_movers(history, 7)
     flags = dict(zip(movers["product_id"], window_flags(history, movers), strict=True))
     assert flags == {"a": "price_jump", "b": ""}
+
+
+def test_window_flags_with_no_flag_in_the_window_is_empty_text() -> None:
+    import pandas as pd
+
+    from dashboard.transforms import price_movers, window_flags
+
+    history = pd.DataFrame(
+        {
+            "run_date": pd.to_datetime(["2026-11-29", "2026-12-06"]),
+            "product_id": pd.array(["a", "a"], dtype="string"),
+            "title": ["a", "a"],
+            "category": ["E10", "E10"],
+            "price": [1.9, 1.8],
+            "anomaly_flags": pd.array(["", ""], dtype="string"),
+        }
+    )
+    movers = price_movers(history, 7)
+    assert window_flags(history, movers).tolist() == [""]

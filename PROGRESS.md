@@ -87,6 +87,8 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
   - `make_fallback.py` reads the new format and writes the snapshot's own manifest in the same format (checked: it round-trips through the reader). The snapshot itself wasn't rebuilt.
   - Tests: 166 passed, 6 skipped (15 bad-manifest cases at unit and plan level, a whole bundle with a bad manifest, and AppTests: a valid manifest drives the history; two invalid ones leave every fuel page working).
 
+- CI fix (2026-12-22): CI had been red on PR #4 since `8535fbe` (anomaly flags), unnoticed because CI installs newer packages (pandas 3.1.2, Streamlit 1.69) than the local setup (pandas 3.0.5, 1.68). With no flagged row in the window (e.g. the 60-station snapshot, or a filter), pandas 3.1 typed the flags column as numeric and Price movement crashed in fuel mode. `window_flags` now builds the column as text; regression test added. Reproduced and verified in a venv with CI's versions: 167 passed, 6 skipped.
+
 ## Decisions
 - Run history uses `run_log.csv` when present (only `run_date` + `status` required; row count read from `rows_clean`, `rows` or `rows_scraped`). Until then: history.parquet (successful runs only) + latest report, labelled as such.
 - Altair for charts: Streamlit already depends on it, so it adds no install weight.
@@ -119,6 +121,7 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 - The run log is read from the same source as the other files (live with live, snapshot with snapshot), so run history always matches the data on screen.
 - Failed runs get a full-width callout because the error message is too long for a table cell.
 - v2: fuel history days come from `data/fuel/history/index.json` when it exists, otherwise from PASS rows of the fuel run log (user approved; sample 1 is adding the manifest). Switches automatically.
+- Check CI after every push, not only before the PR: CI installs the newest allowed packages, so it can fail where local tests pass.
 - v2: the manifest is validated strictly, totals included: a half-written or off-spec manifest could silently drop days, while the run log is a safe fallback.
 - v2: an unknown manifest `version` is treated as invalid, because sample 1 bumps it only when a field changes meaning.
 - v2: a missing fuel history day is a note, not a fallback: latest/changes/report stay one consistent set. Live and snapshot are still never mixed (history comes from wherever the required files came from).

@@ -169,7 +169,13 @@ def window_flags(history: pd.DataFrame, movers: pd.DataFrame) -> pd.Series:
         & (history["run_date"] <= end)
         & (history["anomaly_flags"].fillna("").str.strip() != "")
     ]
-    flags = in_window.groupby("product_id")["anomaly_flags"].agg(
-        lambda s: ";".join(sorted({f for v in s for f in str(v).split(";") if f}))
+    by_product: dict[str, set[str]] = {}
+    for pid, value in zip(in_window["product_id"], in_window["anomaly_flags"], strict=True):
+        by_product.setdefault(str(pid), set()).update(f for f in str(value).split(";") if f)
+    # Built as plain text on purpose: mapping through an empty result gives a numeric column in
+    # pandas 3.1, which then refuses "" as a fill value.
+    return pd.Series(
+        [";".join(sorted(by_product.get(str(pid), ()))) for pid in movers["product_id"]],
+        index=movers.index,
+        dtype="object",
     )
-    return movers["product_id"].map(flags).fillna("").astype("object")
