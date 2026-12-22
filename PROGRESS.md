@@ -1,6 +1,6 @@
 # Progress
 
-## Status: v2 built, PR open for review — fuel prices (real) as the default mode (plan approved 2026-12-07)
+## Status: v2 merged (PR #4, 2026-12-22); retried-day callouts in a new PR
 Build steps: 1 data layer ✅ · 2 three-mode sidebar/filters/formatting ✅ · 3 pages + attribution ✅ · 4 map page ✅ · 5 fallback slice + full AppTest matrix ✅ · 6 docs, screenshots, marketing, PR ✅.
 
 ## v1 status: COMPLETE (2026-12-06)
@@ -89,6 +89,13 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 
 - CI fix (2026-12-22): CI had been red on PR #4 since `8535fbe` (anomaly flags), unnoticed because CI installs newer packages (pandas 3.1.2, Streamlit 1.69) than the local setup (pandas 3.0.5, 1.68). With no flagged row in the window (e.g. the 60-station snapshot, or a filter), pandas 3.1 typed the flags column as numeric and Price movement crashed in fuel mode. `window_flags` now builds the column as text; regression test added. Reproduced and verified in a venv with CI's versions: 167 passed, 6 skipped.
 
+- PR #4 merged 2026-12-22. Live checks after the merge: sample 1's manifest is on `main` (46 files, 2026-11-06 to 2026-12-21) and our reader accepts it.
+- Retried days on Data quality → Run history (2026-12-22):
+  - `quality.mark_resolved` adds `attempt`, `resolved` and `resolved_on` to the run history: a SKIPPED/FAIL row is resolved when a later row for the same date is a PASS; `resolved_on` is that PASS run's start day (UTC). The run log itself is read as written, nothing removed or rewritten.
+  - A resolved day shows a green callout, e.g. "2026-12-20: skipped on first try (source_fresh), re-processed and passed on 2026-12-22.", with the original message in an "Original message (date, status)" expander. Unresolved skips/fails keep the yellow/red callouts. The table gains a "Later passed on" column; the caption counts days re-processed and passed.
+  - Real case in the live log: 2026-12-20 SKIPPED (source_fresh, started 12-21), then PASS (started 12-22); checked on screen.
+  - Tests: unit (resolved skip, unresolved skip/fail incl. a PASS that came before the skip, numbered second try) and an AppTest with one resolved and one unresolved day. 171 passed, 6 skipped, with both the local and CI package versions.
+
 ## Decisions
 - Run history uses `run_log.csv` when present (only `run_date` + `status` required; row count read from `rows_clean`, `rows` or `rows_scraped`). Until then: history.parquet (successful runs only) + latest report, labelled as such.
 - Altair for charts: Streamlit already depends on it, so it adds no install weight.
@@ -121,6 +128,7 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 - The run log is read from the same source as the other files (live with live, snapshot with snapshot), so run history always matches the data on screen.
 - Failed runs get a full-width callout because the error message is too long for a table cell.
 - v2: fuel history days come from `data/fuel/history/index.json` when it exists, otherwise from PASS rows of the fuel run log (user approved; sample 1 is adding the manifest). Switches automatically.
+- Resolved = a PASS row for the same date that comes *later* in the log; a PASS before a skip doesn't resolve it (the skip is the newer state). Applied in every mode; only fuel has retried days today (books has none, the simulated FAIL day isn't retried).
 - Check CI after every push, not only before the PR: CI installs the newest allowed packages, so it can fail where local tests pass.
 - v2: the manifest is validated strictly, totals included: a half-written or off-spec manifest could silently drop days, while the run log is a safe fallback.
 - v2: an unknown manifest `version` is treated as invalid, because sample 1 bumps it only when a field changes meaning.
@@ -142,5 +150,6 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- User reviews the PR and merges. After the merge: check the live app (DEPLOY.md section 3) and that the map background loads in a normal browser.
-- When sample 1's manifest is live on `main`, check that the app's Overview says "31 daily file(s) loaded" with no "come from the run log" note, then optionally re-run `scripts/make_fallback.py` so the snapshot carries its own manifest.
+- User reviews and merges the retried-day PR; then check the live Data quality page shows the 2026-12-20 day as resolved.
+- Noticed, not changed: with 47 runs the run-history chart's x labels are cut to "2026-11"; worth a small fix (fewer or shorter labels) if you want it.
+- Optionally re-run `scripts/make_fallback.py` so the snapshot carries its own manifest and newer days.

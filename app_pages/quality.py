@@ -192,16 +192,25 @@ if runs.empty:
 else:
     passed = int((runs["status"] == "PASS").sum())
     skipped = int((runs["status"] == "SKIPPED").sum())
+    resolved = int(runs["resolved"].sum()) if "resolved" in runs.columns else 0
     st.caption(
         f"{passed} of {len(runs)} recorded runs passed"
-        + (f", {skipped} skipped." if skipped else ".")
+        + (f", {skipped} skipped" if skipped else "")
+        + (
+            f"; {resolved} of the days that didn't pass were re-processed and passed later"
+            if resolved
+            else ""
+        )
+        + "."
     )
     if view.is_fuel:
         chart = run_history_chart(runs, "Rows (all France)", "Day the official file covers")
     else:
         chart = run_history_chart(runs)
     st.altair_chart(chart, width="stretch")
-    table = runs.drop(columns=["run_label"]).sort_values("run_date", ascending=False)
+    table = runs.drop(
+        columns=[c for c in ("run_label", "attempt", "resolved") if c in runs.columns]
+    ).iloc[::-1]  # newest first, keeping log order within a date
     st.dataframe(
         table,
         hide_index=True,
@@ -223,9 +232,28 @@ else:
                 "Message (failed / skipped runs)" if view.is_fuel else "Error (failed runs)",
                 width="large",
             ),
+            "resolved_on": st.column_config.TextColumn(
+                "Later passed on",
+                help="For a skipped or failed day: when a retry of the same date passed.",
+            ),
         },
     )
-    failed = runs[runs["status"] == "FAIL"]
+    # One callout per day that didn't pass, in log order. A day retried and passed later is
+    # shown as resolved; the original message stays available but isn't the current state.
+    is_resolved = runs["resolved"] if "resolved" in runs.columns else False
+    for run in runs[runs["status"].isin(["SKIPPED", "FAIL"]) & is_resolved].itertuples():
+        st.success(f"**{quality.resolved_text(run)}**", icon=":material/check_circle:")
+        with st.expander(f"Original message ({run.run_date:%Y-%m-%d}, {run.status})"):
+            message = str(getattr(run, "error_message", "") or "").strip()
+            checks_failed = str(getattr(run, "failed_checks", "") or "").strip()
+            started = str(getattr(run, "started_at", "") or "").strip()
+            if started:
+                st.markdown(f"Run started {started}.")
+            if checks_failed:
+                st.markdown(f"Failed checks: `{checks_failed}`")
+            st.text(message or "No message recorded.")
+    unresolved = runs[~is_resolved] if "resolved" in runs.columns else runs
+    failed = unresolved[unresolved["status"] == "FAIL"]
     for run in failed.itertuples():
         message = str(getattr(run, "error_message", "") or "").strip()
         checks_failed = str(getattr(run, "failed_checks", "") or "").strip()
@@ -236,7 +264,7 @@ else:
             "the next run was compared with the last good one.",
             icon=":material/cancel:",
         )
-    for run in runs[runs["status"] == "SKIPPED"].itertuples():
+    for run in unresolved[unresolved["status"] == "SKIPPED"].itertuples():
         message = str(getattr(run, "error_message", "") or "").strip()
         checks_failed = str(getattr(run, "failed_checks", "") or "").strip()
         detail = message or (f"Check: {checks_failed}." if checks_failed else "")
