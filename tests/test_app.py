@@ -187,3 +187,42 @@ def test_fuel_quality_shows_skipped_day(skipped_day_source: Path) -> None:
     assert "1 skipped" in all_text(at)
     run_table = next(df.value for df in at.dataframe if "error_message" in df.value.columns)
     assert (run_table["status"] == "SKIPPED").sum() == 1
+
+
+def serve_snapshot_with_manifest(tmp_path: Path, monkeypatch, body: bytes | None) -> None:
+    """Serve a copy of the snapshot as the live source, with `body` as the fuel manifest."""
+    src = tmp_path / "src"
+    shutil.copytree(ROOT / "fallback_data", src)
+    if body is not None:
+        (src / "data" / "fuel" / "history" / "index.json").write_bytes(body)
+    import dashboard.cache as cache
+
+    monkeypatch.setattr(cache, "CFG", dataclasses.replace(cache.CFG, base_url=src.as_uri()))
+    st.cache_data.clear()
+
+
+def test_fuel_history_follows_a_valid_manifest(tmp_path, monkeypatch) -> None:
+    from tests.fuel_fixtures import manifest_bytes
+
+    days = ["2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"]
+    serve_snapshot_with_manifest(tmp_path, monkeypatch, manifest_bytes(days))
+    at = run_page(PAGES[0], "fuel")
+    assert not at.exception
+    text = all_text(at)
+    assert "5 daily file(s) loaded" in text  # only the listed days, not the run log's 31
+    assert "come from the run log" not in text
+
+
+@pytest.mark.parametrize(
+    "body", [b"{not json", b'{"version": 1, "files": [{"run_date": "2026-12-06"}]}']
+)
+def test_invalid_manifest_never_breaks_a_page(tmp_path, monkeypatch, body: bytes) -> None:
+    serve_snapshot_with_manifest(tmp_path, monkeypatch, body)
+    for page in PAGES:
+        at = run_page(page, "fuel")
+        assert not at.exception, (page, at.exception)
+        text = all_text(at)
+        assert "come from the run log" in text  # the note says what happened
+        assert "Live data unavailable" not in text  # still live, not the snapshot banner
+    at = run_page(PAGES[0], "fuel")
+    assert "31 daily file(s) loaded" in all_text(at)  # run-log PASS days were used

@@ -81,6 +81,12 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
   - Screenshots: overview_fuel, price_movement_fuel, fuel_outages, station_map, data_quality_fuel, fuel_types, fallback_banner (fuel), plus books/simulated retaken (overview_books, data_quality_books, categories_books, price_movement_simulated, stock_alerts_simulated, data_quality_simulated). The station map has no basemap in them (Carto blocked in the sandbox).
   - marketing/ rewritten around the real fuel numbers; books and simulated are secondary.
 
+- Manifest reader updated to sample 1's real spec (2026-12-22), read from its README on branch `claude/determined-heisenberg-9cohiv` and its writer in `scraper/fuel/storage.py`:
+  - `version` 1, `files[].date` / `files[].file` / `files[].rows` / `files[].bytes`, plus `count`, `first_date`, `last_date`, `total_rows`.
+  - Strict check: wrong version, bad JSON, old keys, impossible dates, file names outside the history folder, unsorted or duplicate dates, or totals that disagree with the list all raise `ManifestError`. The run-log PASS days are used instead, with a note on screen; the page never crashes.
+  - `make_fallback.py` reads the new format and writes the snapshot's own manifest in the same format (checked: it round-trips through the reader). The snapshot itself wasn't rebuilt.
+  - Tests: 166 passed, 6 skipped (15 bad-manifest cases at unit and plan level, a whole bundle with a bad manifest, and AppTests: a valid manifest drives the history; two invalid ones leave every fuel page working).
+
 ## Decisions
 - Run history uses `run_log.csv` when present (only `run_date` + `status` required; row count read from `rows_clean`, `rows` or `rows_scraped`). Until then: history.parquet (successful runs only) + latest report, labelled as such.
 - Altair for charts: Streamlit already depends on it, so it adds no install weight.
@@ -113,6 +119,8 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 - The run log is read from the same source as the other files (live with live, snapshot with snapshot), so run history always matches the data on screen.
 - Failed runs get a full-width callout because the error message is too long for a table cell.
 - v2: fuel history days come from `data/fuel/history/index.json` when it exists, otherwise from PASS rows of the fuel run log (user approved; sample 1 is adding the manifest). Switches automatically.
+- v2: the manifest is validated strictly, totals included: a half-written or off-spec manifest could silently drop days, while the run log is a safe fallback.
+- v2: an unknown manifest `version` is treated as invalid, because sample 1 bumps it only when a field changes meaning.
 - v2: a missing fuel history day is a note, not a fallback: latest/changes/report stay one consistent set. Live and snapshot are still never mixed (history comes from wherever the required files came from).
 - v2: fuel `source.name/page/licence/licence_url/last_modified` are required report keys, because the licence requires attribution on every page.
 - v2: daily fuel history files are cached 24 h (immutable); the manifest and latest files keep the 1 h cache.
@@ -132,4 +140,4 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 
 ## Next
 - User reviews the PR and merges. After the merge: check the live app (DEPLOY.md section 3) and that the map background loads in a normal browser.
-- When sample 1 publishes `data/fuel/history/index.json`, the app switches to it automatically; nothing to change here.
+- When sample 1's manifest is live on `main`, check that the app's Overview says "31 daily file(s) loaded" with no "come from the run log" note, then optionally re-run `scripts/make_fallback.py` so the snapshot carries its own manifest.

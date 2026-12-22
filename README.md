@@ -96,7 +96,7 @@ flowchart TD
    |---|---|
    | `data/fuel/latest.csv` | the current station prices, KPIs, filters, fuel types, map, download |
    | `data/fuel/history/<date>.parquet` | one file per day: price movement, price history, prices per day |
-   | `data/fuel/history/index.json` | the list of daily files, once sample 1 publishes it; until then the PASS days of the run log are used |
+   | `data/fuel/history/index.json` | the manifest of daily files (`files[].date`, `files[].file`, with `count`, `first_date`, `last_date`, `total_rows`). It is checked strictly: if it's missing, or doesn't match sample 1's format or its own totals, the PASS days of the run log are used instead and the page says so |
    | `data/fuel/changes_latest.csv` | price changes and outages in the latest file |
    | `reports/fuel/latest.json` | Data quality, last run status, and the source / licence attribution |
    | `reports/fuel/run_log.csv` | run history, including skipped and failed days |

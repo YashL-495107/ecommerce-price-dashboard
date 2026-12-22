@@ -15,6 +15,7 @@ from tests.fuel_fixtures import (
     fuel_latest,
     fuel_report,
     fuel_run_log,
+    manifest_bytes,
 )
 
 
@@ -83,15 +84,86 @@ def test_history_label_from_latest_or_derived() -> None:
 # ---------- history discovery ----------
 
 
-def test_parse_manifest_formats() -> None:
-    full = {"files": [{"run_date": "2026-12-06", "path": "2026-12-06.parquet", "rows": 4}]}
-    assert fuel.parse_manifest(json.dumps(full).encode(), "data/fuel/history") == [
-        ("2026-12-06", "data/fuel/history/2026-12-06.parquet")
+def test_parse_manifest_reads_sample_1_spec() -> None:
+    # The example from sample 1's README (fuel output contract), shortened to two files.
+    data = manifest_bytes(["2026-11-06", "2026-12-05"], rows=[4361, 4397])
+    assert fuel.parse_manifest(data, "data/fuel/history/") == [
+        ("2026-11-06", "data/fuel/history/2026-11-06.parquet"),
+        ("2026-12-05", "data/fuel/history/2026-12-05.parquet"),
     ]
-    bare = ["2026-12-05.parquet", "2026-12-04"]
-    assert [d for d, _ in fuel.parse_manifest(json.dumps(bare).encode(), "h")] == [
-        "2026-12-04", "2026-12-05",
-    ]  # fmt: skip
+
+
+def test_parse_manifest_accepts_an_empty_history() -> None:
+    assert fuel.parse_manifest(manifest_bytes([]), "h") == []
+
+
+def _manifest(**changes: object) -> dict:
+    obj = json.loads(manifest_bytes(["2026-12-04", "2026-12-05"], rows=[10, 20]))
+    obj.update(changes)
+    return obj
+
+
+def _entry(**changes: object) -> dict:
+    return {"date": "2026-12-04", "file": "2026-12-04.parquet", "rows": 10, "bytes": 1} | changes
+
+
+BAD_MANIFESTS = {
+    "not JSON": b"<html>Not Found</html>",
+    "a list": json.dumps([_entry()]).encode(),
+    "unknown version": json.dumps(_manifest(version=2)).encode(),
+    "no version": json.dumps({k: v for k, v in _manifest().items() if k != "version"}).encode(),
+    "files not a list": json.dumps(_manifest(files="2026-12-04.parquet")).encode(),
+    "old keys run_date/path": json.dumps(
+        _manifest(files=[{"run_date": "2026-12-04", "path": "2026-12-04.parquet", "rows": 10}])
+    ).encode(),
+    "impossible date": json.dumps(_manifest(files=[_entry(date="2026-02-30")])).encode(),
+    "file outside the folder": json.dumps(
+        _manifest(files=[_entry(file="../latest.parquet")])
+    ).encode(),
+    "not parquet": json.dumps(_manifest(files=[_entry(file="2026-12-04.csv")])).encode(),
+    "rows not a number": json.dumps(_manifest(files=[_entry(rows="10")])).encode(),
+    "count disagrees": json.dumps(_manifest(count=3)).encode(),
+    "total_rows disagrees": json.dumps(_manifest(total_rows=999)).encode(),
+    "last_date disagrees": json.dumps(_manifest(last_date="2026-12-06")).encode(),
+    "duplicate date": json.dumps(
+        _manifest(files=[_entry(), _entry()], count=2, total_rows=20, last_date="2026-12-04")
+    ).encode(),
+    "not oldest first": json.dumps(
+        _manifest(
+            files=[_entry(date="2026-12-05", file="2026-12-05.parquet", rows=20), _entry()],
+            first_date="2026-12-05",
+            last_date="2026-12-04",
+        )
+    ).encode(),
+}
+
+
+@pytest.mark.parametrize("case", list(BAD_MANIFESTS))
+def test_parse_manifest_rejects_anything_off_spec(case: str) -> None:
+    with pytest.raises(fuel.ManifestError):
+        fuel.parse_manifest(BAD_MANIFESTS[case], "h")
+
+
+@pytest.mark.parametrize("case", list(BAD_MANIFESTS))
+def test_invalid_manifest_falls_back_to_run_log_with_a_note(paths, case: str) -> None:
+    log = fuel_run_log()
+    log["run_date"] = pd.to_datetime(log["run_date"])
+    files = {paths["history_manifest"]: BAD_MANIFESTS[case]}
+    plan, notes = fuel.plan_history(
+        getter(files), paths["history_dir"], paths["history_manifest"], log,
+        pd.Timestamp("2026-12-06"), 31,
+    )  # fmt: skip
+    assert plan.source == "run_log"
+    assert [d for d, _ in plan.files] == ["2026-12-04", "2026-12-06"]
+    assert len(notes) == 1 and "come from the run log" in notes[0]
+
+
+def test_invalid_manifest_still_loads_the_whole_bundle(cfg, paths) -> None:
+    files = fuel_files(paths, **{paths["history_manifest"]: BAD_MANIFESTS["count disagrees"]})
+    bundle = load_bundle("fuel", cfg, getter(files), failing)
+    assert bundle.source == "live" and bundle.history_source == "run_log"
+    assert bundle.history["run_date"].nunique() == 2
+    assert any("doesn't match the expected format" in n for n in bundle.notes)
 
 
 def test_plan_uses_run_log_pass_days_until_manifest_exists(paths) -> None:
@@ -106,13 +178,16 @@ def test_plan_uses_run_log_pass_days_until_manifest_exists(paths) -> None:
 
 
 def test_plan_prefers_manifest_and_caps_days(paths) -> None:
-    manifest = {"files": [{"run_date": d} for d in ["2026-12-04", "2026-12-05", "2026-12-06"]]}
-    files = {paths["history_manifest"]: json.dumps(manifest).encode()}
-    plan, _ = fuel.plan_history(
-        getter(files), paths["history_dir"], paths["history_manifest"], None,
+    manifest = manifest_bytes(["2026-12-04", "2026-12-05", "2026-12-06"])
+    files = {paths["history_manifest"]: manifest}
+    log = fuel_run_log()
+    log["run_date"] = pd.to_datetime(log["run_date"])
+    plan, notes = fuel.plan_history(
+        getter(files), paths["history_dir"], paths["history_manifest"], log,
         pd.Timestamp("2026-12-06"), 2,
     )  # fmt: skip
-    assert plan.source == "manifest"
+    assert plan.source == "manifest" and notes == []
+    # 12-05 is SKIPPED in the run log, but the manifest lists only files that exist.
     assert [d for d, _ in plan.files] == ["2026-12-05", "2026-12-06"]
 
 

@@ -24,6 +24,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from dashboard import fuel  # noqa: E402
 from dashboard.config import load_config  # noqa: E402
 from dashboard.fetch import FetchError, build_url, fetch_live  # noqa: E402
 
@@ -106,31 +107,46 @@ def write_fuel_slice(
     run_log_bytes = get(paths["run_log"])
     target(paths["run_log"]).write_bytes(run_log_bytes)
 
-    # Same discovery rule as the app: the manifest if published, else the PASS days.
+    # Same discovery rule as the app: the manifest if published and valid, else the PASS days.
     run_log = read_csv(run_log_bytes)
     days = sorted(run_log.loc[run_log["status"].str.upper() == "PASS", "run_date"].unique())
+    history_files = [(d, f"{paths['history_dir']}/{d}.parquet") for d in days]
+    manifest_used = False
     try:
-        manifest = json.loads(get(paths["history_manifest"]).decode("utf-8-sig"))
-        days = [f["run_date"] for f in manifest["files"]]
+        history_files = fuel.parse_manifest(get(paths["history_manifest"]), paths["history_dir"])
+        manifest_used = True
         logger.info("fuel history days from the manifest")
     except FetchError as exc:
         logger.info("no fuel manifest (%s); using run-log PASS days", exc.reason)
-        manifest = None
+    except fuel.ManifestError as exc:
+        logger.warning("invalid fuel manifest (%s); using run-log PASS days", exc)
 
-    written = []
-    for day in days:
-        path = f"{paths['history_dir']}/{day}.parquet"
+    written: list[dict[str, object]] = []
+    for day, path in history_files:
         try:
             df = pd.read_parquet(io.BytesIO(get(path)))
         except FetchError as exc:
             logger.warning("fuel history %s not copied (%s)", day, exc.reason)
             continue
-        df[df["product_id"].isin(keep)].to_parquet(target(path), index=False)
-        written.append(day)
-    if manifest is not None:
-        files = [{"run_date": d, "path": f"{d}.parquet"} for d in written]
-        body = {"updated_at": manifest.get("updated_at"), "files": files}
-        target(paths["history_manifest"]).write_text(json.dumps(body, indent=1), "utf-8")
+        out = target(path)
+        df[df["product_id"].isin(keep)].to_parquet(out, index=False)
+        written.append(
+            {"date": day, "file": out.name, "rows": int(df["product_id"].isin(keep).sum()),
+             "bytes": out.stat().st_size}
+        )  # fmt: skip
+    if manifest_used:
+        # The snapshot's own manifest, in sample 1's format, describing the sliced files.
+        manifest = {
+            "version": fuel.MANIFEST_VERSION,
+            "generated_at": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "description": "Fallback snapshot of the fuel history (sliced by make_fallback.py).",
+            "count": len(written),
+            "first_date": written[0]["date"] if written else None,
+            "last_date": written[-1]["date"] if written else None,
+            "total_rows": sum(int(f["rows"]) for f in written),
+            "files": written,
+        }
+        target(paths["history_manifest"]).write_text(json.dumps(manifest, indent=1), "utf-8")
     logger.info(
         "fuel slice: %d stations, %d rows, %d history days",
         len(keep_stations),

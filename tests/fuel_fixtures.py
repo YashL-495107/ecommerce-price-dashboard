@@ -108,6 +108,27 @@ def parquet_bytes(df: pd.DataFrame) -> bytes:
     return buf.getvalue()
 
 
+def manifest_bytes(days: list[str], rows: list[int] | None = None) -> bytes:
+    """data/fuel/history/index.json in sample 1's format (version 1)."""
+    rows = rows if rows is not None else [4] * len(days)
+    files = [
+        {"date": d, "file": f"{d}.parquet", "rows": n, "bytes": 60000}
+        for d, n in zip(days, rows, strict=True)
+    ]
+    return json.dumps(
+        {
+            "version": 1,
+            "generated_at": "2026-12-07T06:21:04Z",
+            "description": "Fuel price history: one Parquet file per run date",
+            "count": len(files),
+            "first_date": days[0] if days else None,
+            "last_date": days[-1] if days else None,
+            "total_rows": sum(rows),
+            "files": files,
+        }
+    ).encode()
+
+
 def fuel_files(paths: dict[str, str], **overrides: bytes) -> dict[str, bytes]:
     """Every fuel file keyed by path. History exists for the PASS days (12-04 and 12-06)."""
     files = {

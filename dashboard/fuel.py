@@ -12,9 +12,11 @@ from __future__ import annotations
 import io
 import json
 import logging
+import re
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 import pandas as pd
@@ -160,26 +162,81 @@ class HistoryPlan:
     source: str  # "manifest", "run_log" or "none"
 
 
-def parse_manifest(data: bytes, history_dir: str) -> list[tuple[str, str]]:
-    """Accepts {"files": [{"run_date": ..., "path": ...}, ...]}, or a plain list of entries.
+MANIFEST_VERSION = 1
+_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
-    An entry may also be a bare date or file name. Paths are relative to history_dir.
+
+class ManifestError(ValueError):
+    """index.json doesn't match sample 1's manifest spec; the run log is used instead."""
+
+
+def parse_manifest(data: bytes, history_dir: str) -> list[tuple[str, str]]:
+    """Read sample 1's `data/fuel/history/index.json` (format version 1).
+
+    Spec (sample 1 README, fuel output contract):
+        {"version": 1, "generated_at": ..., "count": N, "first_date": "YYYY-MM-DD" | null,
+         "last_date": ... | null, "total_rows": N,
+         "files": [{"date": "YYYY-MM-DD", "file": "<name>.parquet", "rows": N, "bytes": N}, ...]}
+    `file` is relative to the history folder; dates are oldest first.
+
+    Returns [(date, path)] oldest first. Raises ManifestError on anything that doesn't match,
+    including totals that disagree with the list: a half-written or inconsistent manifest is
+    not trusted.
     """
-    obj = json.loads(data.decode("utf-8-sig"))
-    entries = obj.get("files", []) if isinstance(obj, dict) else obj
+    try:
+        obj = json.loads(data.decode("utf-8-sig"))  # spec says no BOM; tolerate one
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ManifestError(f"not valid UTF-8 JSON ({type(exc).__name__})") from exc
+    if not isinstance(obj, dict):
+        raise ManifestError("not a JSON object")
+    version = obj.get("version")
+    if version != MANIFEST_VERSION:
+        raise ManifestError(f"unsupported version {version!r} (expected {MANIFEST_VERSION})")
+    entries = obj.get("files")
+    if not isinstance(entries, list):
+        raise ManifestError("'files' is missing or not a list")
+
     out: list[tuple[str, str]] = []
-    for entry in entries or []:
-        if isinstance(entry, dict):
-            day = str(entry.get("run_date") or "")[:10]
-            name = str(entry.get("path") or (f"{day}.parquet" if day else ""))
-        else:
-            name = str(entry)
-            day = name[:10]
-            if not name.endswith(".parquet"):
-                name = f"{day}.parquet"
-        if len(day) == 10 and name:
-            out.append((day, f"{history_dir.rstrip('/')}/{name.split('/')[-1]}"))
-    return sorted(set(out))
+    total_rows = 0
+    for i, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            raise ManifestError(f"files[{i}] is not an object")
+        day, name, rows = entry.get("date"), entry.get("file"), entry.get("rows")
+        if not isinstance(day, str) or not _DAY.match(day):
+            raise ManifestError(f"files[{i}].date is not YYYY-MM-DD")
+        try:
+            date.fromisoformat(day)
+        except ValueError as exc:
+            raise ManifestError(f"files[{i}].date {day!r} is not a real date") from exc
+        # A bare file name inside the history folder: no sub-folders, no "..".
+        if (
+            not isinstance(name, str)
+            or not name.endswith(".parquet")
+            or "/" in name
+            or "\\" in name
+            or name.startswith(".")
+        ):
+            raise ManifestError(f"files[{i}].file is not a .parquet file name")
+        if not isinstance(rows, int) or isinstance(rows, bool) or rows < 0:
+            raise ManifestError(f"files[{i}].rows is not a whole number")
+        total_rows += rows
+        out.append((day, f"{history_dir.rstrip('/')}/{name}"))
+
+    days = [d for d, _ in out]
+    if len(set(days)) != len(days):
+        raise ManifestError("a date is listed twice")
+    if days != sorted(days):
+        raise ManifestError("files are not sorted oldest first")
+    expected = {
+        "count": len(out),
+        "first_date": days[0] if days else None,
+        "last_date": days[-1] if days else None,
+        "total_rows": total_rows,
+    }
+    for key, value in expected.items():
+        if obj.get(key) != value:
+            raise ManifestError(f"{key} is {obj.get(key)!r} but the file list gives {value!r}")
+    return out
 
 
 def plan_history(
@@ -201,9 +258,17 @@ def plan_history(
         except (FileNotFoundError, FetchError) as exc:
             if not (isinstance(exc, FileNotFoundError) or exc.status == 404):
                 notes.append(f"{manifest_path} could not be downloaded; using the run log")
+        except ManifestError as exc:
+            logger.warning("invalid manifest %s: %s", manifest_path, exc)
+            notes.append(
+                f"{manifest_path} doesn't match the expected format ({exc}); "
+                "fuel history days come from the run log instead."
+            )
         except Exception as exc:  # noqa: BLE001 - a bad manifest must not break the page
             logger.warning("unreadable manifest %s: %s", manifest_path, exc)
-            notes.append(f"{manifest_path} could not be read; using the run log")
+            notes.append(
+                f"{manifest_path} could not be read; fuel history days come from the run log."
+            )
     if source == "none" and run_log is not None and not run_log.empty:
         passed = run_log[run_log["status"] == "PASS"]["run_date"].dropna()
         days_list = sorted({d.strftime("%Y-%m-%d") for d in passed})
