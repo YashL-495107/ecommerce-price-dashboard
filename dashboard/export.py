@@ -19,5 +19,7 @@ def to_excel_csv(df: pd.DataFrame) -> bytes:
 
 def export_filename(mode: str, run_date: pd.Timestamp | None) -> str:
     date = run_date.strftime("%Y-%m-%d") if run_date is not None and pd.notna(run_date) else "na"
+    if mode == "fuel":
+        return f"fuel_prices_{date}.csv"
     suffix = "_SIMULATED" if mode == "simulated" else ""
     return f"products_{date}{suffix}.csv"

@@ -1,7 +1,7 @@
 # Fiverr gig
 
 ## Title
-I will build a Python dashboard for your scraped or e-commerce data
+I will build a Python dashboard for your price, open or scraped data
 
 ## Packages
 
@@ -24,7 +24,7 @@ Price ranges are suggestions; set the final prices yourself.
 
 ## Description
 
-Raw data doesn't help you until it answers a question: what changed, what's out of stock, where are prices moving, and can you trust the numbers?
+Raw data doesn't help you until it answers a question: what changed, what's unavailable, where are prices moving, and can you trust the numbers?
 
 I build Python dashboards (Streamlit) that answer those questions every morning, on your own data. AI helps me build fast; my job is making sure the last 20% is right: the numbers are checked, gaps are shown honestly instead of filled in, and the dashboard keeps working when a source has a bad day.
 
@@ -35,7 +35,7 @@ I build Python dashboards (Streamlit) that answer those questions every morning,
 - CSV export that opens cleanly in Excel
 - Clear handover: source code, run instructions, a short walkthrough video
 
-**See a live example:** https://ecommerce-price-dashboard.streamlit.app/
+**See a live example:** https://ecommerce-price-dashboard.streamlit.app/ (real, daily fuel prices from French open data: 4,408 station prices, 31 days of history, price movement, outages, a station map and a data-quality page)
 
 Please message me before ordering with: where your data lives, how often it updates, and the 2–3 decisions you want the dashboard to help with.
 

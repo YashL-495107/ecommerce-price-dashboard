@@ -1,8 +1,8 @@
 {
-  "run_date": "2026-12-06",
-  "started_at": "2026-12-06T06:57:14.798187Z",
-  "finished_at": "2026-12-06T07:01:11.928187Z",
-  "duration_seconds": 237.13,
+  "run_date": "2026-12-07",
+  "started_at": "2026-12-07T19:11:21.417177Z",
+  "finished_at": "2026-12-07T19:15:15.987177Z",
+  "duration_seconds": 234.57,
   "simulated": false,
   "status": "PASS",
   "pages_requested": 15,
@@ -33,7 +33,7 @@
   "anomalies_found": 0,
   "anomalies_by_flag": {},
   "anomalies": [],
-  "prev_run_date": "2026-12-05",
+  "prev_run_date": "2026-12-06",
   "changes_by_type": {},
   "checks": [
     {
@@ -52,11 +52,11 @@
     {
       "name": "row_count",
       "passed": true,
-      "message": "300 rows vs trailing average 300.0 over 2 run(s) (minimum allowed 210.0, max drop 30%)",
+      "message": "300 rows vs trailing average 300.0 over 3 run(s) (minimum allowed 210.0, max drop 30%)",
       "details": {
         "mode": "short_history",
         "rows": 300,
-        "runs_compared": 2,
+        "runs_compared": 3,
         "trailing_average": 300.0,
         "minimum_allowed": 210.0
       }

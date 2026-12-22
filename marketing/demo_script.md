@@ -1,20 +1,20 @@
 # 60-second demo video script
 
-Record at 1280×720 or larger, browser zoom 100%, sidebar open. Start in **Real data** mode on the Overview page. Speak calmly; the timings are a guide.
+Record at 1280×720 or larger, browser zoom 100%, sidebar open. The app opens in **Fuel prices – France (real, daily)** on the Overview page. Speak calmly; the timings are a guide.
 
 | Time | On screen | Say |
 |---|---|---|
-| 0:00–0:07 | Overview page, real data. Hover the KPI row. | "This dashboard sits on a scraper that runs every morning. It turns the raw files into decisions." |
-| 0:07–0:15 | Point at the sidebar line "Data as of … last scraped … ago". | "It reads the scraper's output live from GitHub, so it updates itself after every run. No redeploy." |
-| 0:15–0:22 | Point at "Price changes: 0" and the blue note below it. | "The source is a practice site whose prices never change. So real data honestly shows zero changes, and says why." |
-| 0:22–0:27 | Click **Switch to simulated demo**. The yellow banner appears. | "To show what happens on a shop whose prices move, there's a simulated mode, clearly labelled on every page." |
-| 0:27–0:37 | **Price movement** page. Show the biggest drops table, then pick a product in the search box and show its price line. | "Here are the biggest price drops and rises, and the price history of any product." |
-| 0:37–0:43 | **Stock alerts** page. | "What went out of stock overnight, what came back, and what's running low." |
-| 0:43–0:53 | **Data quality** page (switch back to real data first). Show the PASS badge, the empty-values chart, the checks table and run history. | "And the part I care about most: proof the data is healthy. Every run is checked. Empty fields the site never publishes are marked as expected, not hidden." |
-| 0:53–0:58 | **Download** page. Click **Download CSV**. | "Everything you filter downloads as an Excel-ready CSV." |
-| 0:58–1:00 | Back to Overview. | "Want this on your data? Link below." |
+| 0:00–0:08 | Overview, fuel. Hover the KPI row, then the median-per-fuel row. | "This dashboard runs on real, official fuel prices from France: about 4,400 station prices, updated every day." |
+| 0:08–0:14 | Point at the sidebar line "Prices for … (official daily file)". | "It reads the pipeline's output live, so it updates itself every morning. No redeploy." |
+| 0:14–0:24 | **Price movement**. Show the biggest drops, point at the "price_jump" flag, then the price history chart of that station. | "Biggest drops and rises this week. When the pipeline flags a move as a spike, the dashboard shows it, so nobody acts on a typo." |
+| 0:24–0:32 | **Fuel outages**. Point at the two tabs. | "What ran out of stock yesterday, and current outages split into recent and long-running ones." |
+| 0:32–0:38 | **Station map**. Pick a fuel, hover a dot. | "Every station, coloured by price, for any fuel." |
+| 0:38–0:50 | **Data quality**. Show the PASS badge, the rows kept, the run history. | "And the part I care about most: proof the data is healthy. Every daily file is checked, and late files show up as skipped, not hidden." |
+| 0:50–0:56 | Scroll to the source line at the bottom, then **Download** and click **Download CSV**. | "The source and licence are on every page, and everything you filter downloads as an Excel-ready CSV." |
+| 0:56–1:00 | Back to Overview. | "Want this on your data? Link below." |
 
 **Tips**
 - Open the app once before recording, so it isn't asleep and the data is cached.
-- Don't show the fallback banner unless you want a longer cut. If you do, it's a strong 5-second extra: "If GitHub goes down, it falls back to a snapshot and tells you."
+- Optional 10-second extra: switch to **Books (sandbox)** and **Simulated demo** to show the same pages on e-commerce data, with the yellow SIMULATED DATA banner.
+- Optional 5-second extra on the fallback banner: "If GitHub goes down, it falls back to a snapshot and tells you."
 - Add captions: many people watch with sound off.

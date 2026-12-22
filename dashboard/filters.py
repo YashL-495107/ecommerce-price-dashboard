@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pandas as pd
 
@@ -17,6 +17,7 @@ class Filters:
     price_min: float | None = None
     price_max: float | None = None
     statuses: tuple[str, ...] = ()
+    departments: tuple[str, ...] = ()  # fuel only
 
 
 @dataclass(frozen=True)
@@ -25,17 +26,24 @@ class FilterOptions:
     statuses: list[str]
     price_floor: float
     price_ceil: float
+    departments: list[str] = field(default_factory=list)
 
 
-def filter_options(latest: pd.DataFrame) -> FilterOptions:
+def filter_options(latest: pd.DataFrame, step: float = 1.0) -> FilterOptions:
+    """Choices for the sidebar. The price range is rounded outwards to `step`."""
     prices = latest["price"].dropna()
-    floor = math.floor(prices.min()) if not prices.empty else 0.0
-    ceil = math.ceil(prices.max()) if not prices.empty else 0.0
+    scale = 1 / step
+    floor = math.floor(prices.min() * scale) / scale if not prices.empty else 0.0
+    ceil = math.ceil(prices.max() * scale) / scale if not prices.empty else 0.0
+    departments: list[str] = []
+    if "department" in latest.columns:
+        departments = sorted(latest["department"].dropna().unique().tolist())
     return FilterOptions(
         categories=sorted(latest["category"].dropna().unique().tolist()),
         statuses=sorted(latest["stock_status"].dropna().unique().tolist()),
         price_floor=float(floor),
         price_ceil=float(ceil),
+        departments=departments,
     )
 
 
@@ -45,6 +53,8 @@ def apply_filters(latest: pd.DataFrame, f: Filters) -> pd.DataFrame:
         mask &= latest["category"].isin(f.categories)
     if f.statuses:
         mask &= latest["stock_status"].isin(f.statuses)
+    if f.departments and "department" in latest.columns:
+        mask &= latest["department"].isin(f.departments)
     # A product with no price can't be in a price range, so it drops out only when a range is set.
     if f.price_min is not None:
         mask &= latest["price"] >= f.price_min

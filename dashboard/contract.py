@@ -22,8 +22,40 @@ REPORT_KEYS: tuple[str, ...] = (
     "anomalies_by_flag", "changes_by_type", "prev_run_date", "checks",
 )  # fmt: skip
 
+# ---------- fuel (sample 1, source A: French open data) ----------
+
+FUEL_PRODUCT_COLUMNS: tuple[str, ...] = (
+    "product_id", "station_id", "title", "brand", "category", "price", "currency", "unit",
+    "stock_status", "shortage_since", "price_updated_at", "address", "postcode", "city",
+    "department_code", "department", "region_code", "region", "latitude", "longitude",
+    "road_type", "station_closed", "scraped_at", "run_date", "anomaly_flags",
+)  # fmt: skip
+
+FUEL_CHANGE_COLUMNS: tuple[str, ...] = CHANGE_COLUMNS + (
+    "category",
+    "department_code",
+    "department",
+)
+
+# Daily history files keep only these columns (join on product_id/station_id for the rest).
+FUEL_HISTORY_COLUMNS: tuple[str, ...] = (
+    "run_date", "product_id", "station_id", "category", "department_code", "postcode", "city",
+    "price", "stock_status", "shortage_since", "price_updated_at", "anomaly_flags",
+)  # fmt: skip
+
+# The fuel report carries attribution; the licence requires showing it, so it's mandatory.
+FUEL_REPORT_KEYS: tuple[str, ...] = REPORT_KEYS + ("source",)
+FUEL_SOURCE_KEYS: tuple[str, ...] = ("name", "page", "licence", "licence_url", "last_modified")
+
+# Codes with leading zeros (e.g. department "01") must be read as text, never as numbers.
+FUEL_TEXT_COLUMNS: tuple[str, ...] = (
+    "product_id", "station_id", "postcode", "department_code", "region_code",
+)  # fmt: skip
+
 # run_log.csv is optional; only these two columns are required to draw run history.
 RUN_LOG_REQUIRED: tuple[str, ...] = ("run_date", "status")
+
+RUN_STATUSES: tuple[str, ...] = ("PASS", "SKIPPED", "FAIL")  # SKIPPED: fuel file not published yet
 
 STOCK_STATUSES: tuple[str, ...] = ("IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK", "UNKNOWN")
 CHANGE_TYPES: tuple[str, ...] = ("PRICE_CHANGE", "OUT_OF_STOCK", "BACK_IN_STOCK", "NEW", "REMOVED")
@@ -44,8 +76,16 @@ def missing_columns(present: Iterable[str], expected: Iterable[str]) -> list[str
     return [name for name in expected if name not in have]
 
 
-def missing_report_keys(report: dict[str, Any]) -> list[str]:
-    return missing_columns(report.keys(), REPORT_KEYS)
+def missing_report_keys(report: dict[str, Any], kind: str = "books") -> list[str]:
+    if kind != "fuel":
+        return missing_columns(report.keys(), REPORT_KEYS)
+    missing = missing_columns(report.keys(), FUEL_REPORT_KEYS)
+    source = report.get("source")
+    if isinstance(source, dict):
+        missing += [f"source.{k}" for k in missing_columns(source.keys(), FUEL_SOURCE_KEYS)]
+    elif "source" not in missing:
+        missing.append("source")
+    return missing
 
 
 class ContractError(Exception):

@@ -12,28 +12,38 @@ import pandas as pd
 BLUE = "#257de0"
 GOOD = "#0aac23"
 CRITICAL = "#dc3c3d"
+WARNING = "#fbb315"
 MUTED = "#b5b5b5"
 
-STATUS_SCALE = alt.Scale(domain=["PASS", "FAIL"], range=[GOOD, CRITICAL])
+# SKIPPED (fuel: the official file wasn't usable yet) is a warning, not a failure.
+STATUS_SCALE = alt.Scale(domain=["PASS", "SKIPPED", "FAIL"], range=[GOOD, WARNING, CRITICAL])
 
 
-def products_per_run_chart(per_run: pd.DataFrame) -> alt.Chart:
+def products_per_run_chart(
+    per_run: pd.DataFrame, y_title: str = "Products", x_title: str = "Run date (UTC)"
+) -> alt.Chart:
     data = per_run.assign(run_day=per_run["run_date"].dt.strftime("%Y-%m-%d"))
+    many = len(data) > 10
     base = alt.Chart(data).encode(
-        x=alt.X("run_day:O", title="Run date (UTC)", axis=alt.Axis(labelAngle=0)),
-        y=alt.Y("products:Q", title="Products", scale=alt.Scale(zero=True)),
-        tooltip=[alt.Tooltip("run_day:O", title="Run date"), alt.Tooltip("products:Q")],
+        x=alt.X("run_day:O", title=x_title, axis=alt.Axis(labelAngle=-45 if many else 0)),
+        y=alt.Y("products:Q", title=y_title, scale=alt.Scale(zero=True)),
+        tooltip=[
+            alt.Tooltip("run_day:O", title="Date"),
+            alt.Tooltip("products:Q", title=y_title),
+        ],
     )
     line = base.mark_line(color=BLUE, strokeWidth=2)
-    points = base.mark_point(color=BLUE, filled=True, size=70)
+    points = base.mark_point(color=BLUE, filled=True, size=30 if many else 70)
     return (line + points).properties(height=220)
 
 
-def null_rate_chart(null_rates: pd.DataFrame) -> alt.Chart:
+def null_rate_chart(
+    null_rates: pd.DataFrame,
+    filled_label: str = "Scraped field",
+    expected_label: str = "Not published by source site",
+) -> alt.Chart:
     data = null_rates.assign(
-        kind=null_rates["expected_empty"].map(
-            {True: "Not published by source site", False: "Scraped field"}
-        )
+        kind=null_rates["expected_empty"].map({True: expected_label, False: filled_label})
     )
     return (
         alt.Chart(data)
@@ -49,14 +59,12 @@ def null_rate_chart(null_rates: pd.DataFrame) -> alt.Chart:
             color=alt.Color(
                 "kind:N",
                 title=None,
-                scale=alt.Scale(
-                    domain=["Scraped field", "Not published by source site"], range=[BLUE, MUTED]
-                ),
+                scale=alt.Scale(domain=[filled_label, expected_label], range=[BLUE, MUTED]),
                 legend=alt.Legend(orient="top", labelLimit=0),
             ),
             tooltip=[
                 alt.Tooltip("field:N", title="Field"),
-                alt.Tooltip("null_pct:Q", title="Empty (%)", format=".1f"),
+                alt.Tooltip("null_pct:Q", title="Empty (%)", format=".2f"),
                 alt.Tooltip("kind:N", title="Type"),
             ],
         )
@@ -64,47 +72,58 @@ def null_rate_chart(null_rates: pd.DataFrame) -> alt.Chart:
     )
 
 
-def run_history_chart(runs: pd.DataFrame) -> alt.Chart:
+def run_history_chart(
+    runs: pd.DataFrame, y_title: str = "Clean rows", x_title: str = "Run"
+) -> alt.Chart:
+    bar = {"size": 36} if len(runs) <= 10 else {}
     return (
         alt.Chart(runs)
-        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, size=36)
+        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, **bar)
         .encode(
-            x=alt.X("run_label:O", title="Run", sort=None, axis=alt.Axis(labelAngle=-30)),
-            y=alt.Y("rows:Q", title="Clean rows"),
+            x=alt.X("run_label:O", title=x_title, sort=None, axis=alt.Axis(labelAngle=-45)),
+            y=alt.Y("rows:Q", title=y_title),
             color=alt.Color("status:N", scale=STATUS_SCALE, legend=alt.Legend(title="Status")),
             tooltip=[
                 alt.Tooltip("run_label:O", title="Run"),
                 alt.Tooltip("status:N", title="Status"),
-                alt.Tooltip("rows:Q", title="Clean rows"),
+                alt.Tooltip("rows:Q", title=y_title),
             ],
         )
         .properties(height=220)
     )
 
 
-def price_history_chart(history: pd.DataFrame, currency_symbol: str = "£") -> alt.Chart:
+def price_history_chart(
+    history: pd.DataFrame,
+    currency_symbol: str = "£",
+    decimals: int = 2,
+    unit: str = "",
+    x_title: str = "Run date (UTC)",
+) -> alt.Chart:
     data = history.assign(run_day=history["run_date"].dt.strftime("%Y-%m-%d"))
+    many = len(data) > 10
+    fmt = f".{decimals}f"
     base = alt.Chart(data).encode(
-        x=alt.X("run_day:O", title="Run date (UTC)", axis=alt.Axis(labelAngle=0)),
+        x=alt.X("run_day:O", title=x_title, axis=alt.Axis(labelAngle=-45 if many else 0)),
         y=alt.Y(
             "price:Q",
-            title=f"Price ({currency_symbol})",
+            title=f"Price ({currency_symbol}{unit})",
             scale=alt.Scale(zero=False),
-            axis=alt.Axis(format=".2f"),
+            axis=alt.Axis(format=fmt),
         ),
         tooltip=[
-            alt.Tooltip("run_day:O", title="Run date"),
-            alt.Tooltip("price:Q", title="Price", format=".2f"),
+            alt.Tooltip("run_day:O", title="Date"),
+            alt.Tooltip("price:Q", title="Price", format=fmt),
             alt.Tooltip("stock_status:N", title="Stock"),
         ],
     )
     line = base.mark_line(color=BLUE, strokeWidth=2)
-    points = base.mark_point(color=BLUE, filled=True, size=70)
+    points = base.mark_point(color=BLUE, filled=True, size=30 if many else 70)
     return (line + points).properties(height=260)
 
 
 def category_price_chart(
-    latest: pd.DataFrame, currency_symbol: str = "£", min_products: int = 1
+    latest: pd.DataFrame, currency_symbol: str = "£", min_products: int = 1, unit: str = ""
 ) -> alt.Chart:
     """Box plot per category. Categories with fewer than `min_products` priced books are left
     out (a box of one or two books says nothing about spread)."""
@@ -117,7 +136,7 @@ def category_price_chart(
         .mark_boxplot(color=BLUE, size=12, extent="min-max")
         .encode(
             y=alt.Y("category:N", sort=order, title=None),
-            x=alt.X("price:Q", title=f"Price ({currency_symbol})"),
+            x=alt.X("price:Q", title=f"Price ({currency_symbol}{unit})"),
         )
         .properties(height=alt.Step(20))
     )

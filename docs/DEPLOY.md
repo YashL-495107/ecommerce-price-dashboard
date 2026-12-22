@@ -40,23 +40,30 @@ About 10 minutes, free. You need the GitHub account that owns this repo.
 
 1. **No red banner.** If you see "Live data unavailable", the app is on the bundled snapshot.
    Open "Why live data couldn't be used" to see which file failed and why.
-2. **The date matches sample 1's latest run.** Open, in a new tab:
-   https://raw.githubusercontent.com/YashL-495107/e-commerce-scraper/main/reports/latest.json
+2. **The date matches sample 1's latest fuel run.** The app opens in **Fuel prices – France
+   (real, daily)**. Open, in a new tab:
+   https://raw.githubusercontent.com/YashL-495107/e-commerce-scraper/main/reports/fuel/latest.json
    Compare its `"run_date"` with the sidebar line
-   **"Data as of YYYY-MM-DD (UTC), last scraped … ago"**. They must be the same date.
-3. **The numbers match.** On **Data quality**, "Rows scraped" and "Rows clean" must equal
-   `rows_scraped` and `rows_clean` in that JSON, and the checks table must list the same checks.
+   **"Prices for YYYY-MM-DD (official daily file), downloaded … ago"**. They must be the same
+   date (normally yesterday: the file covers the previous day).
+3. **The numbers match.** On **Data quality**, "Rows in the file (all France)" must equal
+   `rows_scraped` and "Rows kept" must equal `rows_in_scope` in that JSON. The source line at
+   the bottom of every fuel page must show the same `source.last_modified` date.
 4. **The logs show live fetches.** Bottom right of the app, click **Manage app** to open the
    logs. You should see lines like
-   `fetched https://raw.githubusercontent.com/YashL-495107/e-commerce-scraper/main/data/latest.csv`.
-5. **Simulated mode is labelled.** Switch the sidebar to **Simulated demo**: the yellow
+   `fetched https://raw.githubusercontent.com/YashL-495107/e-commerce-scraper/main/data/fuel/latest.csv`
+   and one line per daily history file.
+5. **The other modes still work.** Switch to **Books (sandbox)**: the sidebar shows
+   "Data as of …" and matches `reports/latest.json`. Switch to **Simulated demo**: the yellow
    "SIMULATED DATA" banner must appear on every page.
 
 ## 4. Check the daily refresh (next day)
 
 Sample 1's job runs at 06:17 UTC; GitHub sometimes starts scheduled jobs 10–30 minutes late.
 After its commit lands, the app shows the new date **within an hour** (the cache time) with no
-redeploy. To see it immediately, click **Refresh data** in the sidebar.
+redeploy. If the official fuel file for yesterday isn't published yet, sample 1 records the day
+as **SKIPPED** (yellow on the Data quality page) and retries it the next morning; that's normal.
+The app only warns "Data may be out of date" when the newest fuel file is more than 2 days old. To see it immediately, click **Refresh data** in the sidebar.
 
 ## 5. Afterwards
 

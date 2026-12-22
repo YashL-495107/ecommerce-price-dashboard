@@ -155,3 +155,27 @@ def category_stats(latest: pd.DataFrame) -> pd.DataFrame:
     )
     out["pct_in_stock"] = out["pct_in_stock"] * 100
     return out.reset_index().sort_values(["products", "category"], ascending=[False, True])
+
+
+def window_flags(history: pd.DataFrame, movers: pd.DataFrame) -> pd.Series:
+    """Pipeline anomaly flags each mover carried on any day in its comparison window
+    (`;`-joined, empty when none). Rows are kept either way: the flag is context, not a filter.
+    """
+    if movers.empty or "anomaly_flags" not in history.columns:
+        return pd.Series("", index=movers.index, dtype="object")
+    start, end = movers["from_date"].iloc[0], movers["to_date"].iloc[0]
+    in_window = history[
+        (history["run_date"] >= start)
+        & (history["run_date"] <= end)
+        & (history["anomaly_flags"].fillna("").str.strip() != "")
+    ]
+    by_product: dict[str, set[str]] = {}
+    for pid, value in zip(in_window["product_id"], in_window["anomaly_flags"], strict=True):
+        by_product.setdefault(str(pid), set()).update(f for f in str(value).split(";") if f)
+    # Built as plain text on purpose: mapping through an empty result gives a numeric column in
+    # pandas 3.1, which then refuses "" as a fill value.
+    return pd.Series(
+        [";".join(sorted(by_product.get(str(pid), ()))) for pid in movers["product_id"]],
+        index=movers.index,
+        dtype="object",
+    )

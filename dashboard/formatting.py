@@ -11,17 +11,17 @@ def _missing(value: float | None) -> bool:
     return value is None or bool(pd.isna(value))
 
 
-def fmt_money(value: float | None, symbol: str = "£") -> str:
+def fmt_money(value: float | None, symbol: str = "£", decimals: int = 2) -> str:
     if _missing(value):
         return "–"
     sign = "-" if value < 0 else ""
-    return f"{sign}{symbol}{abs(value):,.2f}"
+    return f"{sign}{symbol}{abs(value):,.{decimals}f}"
 
 
-def fmt_pct(value: float | None, signed: bool = False) -> str:
+def fmt_pct(value: float | None, signed: bool = False, decimals: int = 1) -> str:
     if _missing(value):
         return "–"
-    return f"{value:+.1f}%" if signed else f"{value:.1f}%"
+    return f"{value:+.{decimals}f}%" if signed else f"{value:.{decimals}f}%"
 
 
 def relative_time(delta: timedelta) -> str:
