@@ -1,7 +1,12 @@
 # Progress
 
-## Status: v2 merged (PR #4, 2026-12-22); retried-day callouts in a new PR
-Build steps: 1 data layer ✅ · 2 three-mode sidebar/filters/formatting ✅ · 3 pages + attribution ✅ · 4 map page ✅ · 5 fallback slice + full AppTest matrix ✅ · 6 docs, screenshots, marketing, PR ✅.
+## Status: FROZEN — sample 3 complete (2026-12-22)
+Sample 3 is finished and frozen at the user's request. No further changes unless the user reopens it.
+- Live: https://ecommerce-price-dashboard.streamlit.app/ (redeploys from `main`).
+- Merged: PRs #1–#3 (v1), #4 (v2: real French fuel prices as default mode, station map, manifest reader), #5 (retried run-log days shown as resolved), #6 (readable run-history axis + this final status).
+- Final state: three data modes (Fuel prices – France (real, daily) default; Books (sandbox); Simulated demo), seven fuel pages with Licence Ouverte attribution, contract checks, all-or-nothing fallback snapshot, fuel history from sample 1's manifest (run-log fallback), 173 tests passing (6 skipped), ruff clean, CI green on Python 3.11 and 3.13.
+- Known limits at freeze: 5 departments (sample 1's scope); the map background depends on Carto loading in the visitor's browser (blocked in the build sandbox); the bundled snapshot dates from 2026-12-07 and has no manifest of its own (`python scripts/make_fallback.py` refreshes it); null rates on Data quality cover all of France.
+- If reopened, suggested next step: a small daily email or Slack summary (biggest price moves, outages started, skipped days).
 
 ## v1 status: COMPLETE (2026-12-06)
 Sample 3 is live at https://ecommerce-price-dashboard.streamlit.app/ and every Definition-of-done item in BRIEF.md section 7 is met:
@@ -150,6 +155,4 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- User reviews and merges the retried-day PR; then check the live Data quality page shows the 2026-12-20 day as resolved.
-- Noticed, not changed: with 47 runs the run-history chart's x labels are cut to "2026-11"; worth a small fix (fewer or shorter labels) if you want it.
-- Optionally re-run `scripts/make_fallback.py` so the snapshot carries its own manifest and newer days.
+- Nothing: sample 3 is frozen. (If reopened: daily summary, see the status above.)

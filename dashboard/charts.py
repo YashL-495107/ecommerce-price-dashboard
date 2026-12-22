@@ -6,6 +6,8 @@ Colours: one blue for single series; the reserved status green/red only for PASS
 
 from __future__ import annotations
 
+import math
+
 import altair as alt
 import pandas as pd
 
@@ -72,15 +74,45 @@ def null_rate_chart(
     )
 
 
+MAX_RUN_TICKS = 10
+
+
+def run_axis(labels: list[str]) -> alt.Axis:
+    """Readable x-axis for one bar per run.
+
+    Up to MAX_RUN_TICKS runs: every full label (books needs the start time to tell two runs
+    on one day apart). More runs: about MAX_RUN_TICKS evenly spaced labels, shown flat as
+    "Dec 20". The date is read from the label's first 10 characters and formatted in UTC, so
+    it never shifts a day in the viewer's time zone. Bars and tooltips keep the full label.
+    """
+    if len(labels) <= MAX_RUN_TICKS:
+        return alt.Axis(labelAngle=-45, labelLimit=0)
+    step = math.ceil(len(labels) / MAX_RUN_TICKS)
+    ticks = labels[::step]
+    if labels[-1] not in ticks and len(labels) - 1 - labels.index(ticks[-1]) >= step / 2:
+        ticks.append(labels[-1])  # show the newest run when it isn't crowded
+    return alt.Axis(
+        values=ticks,
+        labelAngle=0,
+        labelLimit=0,
+        labelExpr="utcFormat(toDate(substring(datum.label, 0, 10)), '%b %-d')",
+    )
+
+
 def run_history_chart(
     runs: pd.DataFrame, y_title: str = "Clean rows", x_title: str = "Run"
 ) -> alt.Chart:
-    bar = {"size": 36} if len(runs) <= 10 else {}
+    bar = {"size": 36} if len(runs) <= MAX_RUN_TICKS else {}
     return (
         alt.Chart(runs)
         .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4, **bar)
         .encode(
-            x=alt.X("run_label:O", title=x_title, sort=None, axis=alt.Axis(labelAngle=-45)),
+            x=alt.X(
+                "run_label:O",
+                title=x_title,
+                sort=None,
+                axis=run_axis(runs["run_label"].astype(str).tolist()),
+            ),
             y=alt.Y("rows:Q", title=y_title),
             color=alt.Color("status:N", scale=STATUS_SCALE, legend=alt.Legend(title="Status")),
             tooltip=[
