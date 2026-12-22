@@ -104,6 +104,49 @@ def checks_table(report: dict[str, Any]) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["check", "result", "message"])
 
 
+NOT_PASSED: tuple[str, ...] = ("SKIPPED", "FAIL")
+
+
+def mark_resolved(runs: pd.DataFrame) -> pd.DataFrame:
+    """For each SKIPPED / FAIL row, note whether a later row for the same date passed.
+
+    The run log is append-only: a retried day keeps its first SKIPPED or FAIL row and gains a
+    PASS row below it. Adds (nothing is removed or rewritten):
+    - `attempt`: 1 for the first row of a date, 2 for the next, ...
+    - `resolved`: True when a later row for the same date is a PASS;
+    - `resolved_on`: the UTC day that PASS run started ("" if not given or not resolved).
+    `runs` must be in log order (oldest first), as `_from_run_log` returns it.
+    """
+    out = runs.reset_index(drop=True).copy()
+    out["attempt"] = out.groupby("run_date").cumcount() + 1
+    out["resolved"] = False
+    out["resolved_on"] = ""
+    started = (
+        pd.to_datetime(out["started_at"], errors="coerce", utc=True)
+        if "started_at" in out.columns
+        else pd.Series(pd.NaT, index=out.index)
+    )
+    for i in out.index[out["status"].isin(NOT_PASSED)]:
+        later = out.index[
+            (out.index > i) & (out["run_date"] == out.at[i, "run_date"]) & (out["status"] == "PASS")
+        ]
+        if len(later):
+            out.at[i, "resolved"] = True
+            day = started[later[0]]
+            out.at[i, "resolved_on"] = "" if pd.isna(day) else day.strftime("%Y-%m-%d")
+    return out
+
+
+def resolved_text(run: Any) -> str:
+    """'2026-12-20: skipped on first try (source_fresh), re-processed and passed on 2026-12-22.'"""
+    verb = "skipped" if run.status == "SKIPPED" else "failed"
+    attempt = "first try" if run.attempt == 1 else f"try {run.attempt}"
+    checks = str(getattr(run, "failed_checks", "") or "").strip()
+    reason = f" ({checks})" if checks else ""
+    when = f"on {run.resolved_on}" if run.resolved_on else "later"
+    return f"{run.run_date:%Y-%m-%d}: {verb} on {attempt}{reason}, re-processed and passed {when}."
+
+
 @dataclass(frozen=True)
 class RunHistory:
     runs: pd.DataFrame  # run_date, run_label, status, rows, [+ run-log detail columns]
@@ -159,7 +202,7 @@ def run_history(
     kind: str = "books",
 ) -> RunHistory:
     if run_log is not None and not run_log.empty:
-        runs = _label_runs(_from_run_log(run_log), by_date=kind == "fuel")
+        runs = _label_runs(mark_resolved(_from_run_log(run_log)), by_date=kind == "fuel")
         if kind == "fuel":
             note = (
                 "From the fuel pipeline's run log: one row per daily file, including skipped "

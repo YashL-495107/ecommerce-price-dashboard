@@ -156,26 +156,40 @@ def test_no_page_source_says_station_name() -> None:
         assert "station name" not in path.read_text(encoding="utf-8").lower(), path
 
 
-@pytest.fixture
-def skipped_day_source(tmp_path, monkeypatch) -> Path:
-    """The snapshot plus one SKIPPED day in the fuel run log, served as the live source."""
+def serve_snapshot_with_run_log_rows(tmp_path: Path, monkeypatch, rows: list[dict]) -> None:
+    """Serve a copy of the snapshot as the live source, with rows appended to the fuel run
+    log (the way sample 1 appends them: the log is never rewritten)."""
     shutil.copytree(ROOT / "fallback_data", tmp_path / "src")
     log = tmp_path / "src" / "reports" / "fuel" / "run_log.csv"
     text = log.read_text(encoding="utf-8-sig").rstrip("\n")
     columns = text.splitlines()[0].split(",")
-    row = dict.fromkeys(columns, "")
-    row.update(
-        run_date="2026-12-07",
-        status="SKIPPED",
-        failed_checks="source_published",
-        error_message="file for 2026-12-07 not published yet",
-    )
-    log.write_text(text + "\n" + ",".join(row[c] for c in columns) + "\n", encoding="utf-8-sig")
+    lines = []
+    for extra in rows:
+        row = dict.fromkeys(columns, "") | extra
+        lines.append(",".join(row[c] for c in columns))
+    log.write_text(text + "\n" + "\n".join(lines) + "\n", encoding="utf-8-sig")
     import dashboard.cache as cache
 
     url = (tmp_path / "src").as_uri()
     monkeypatch.setattr(cache, "CFG", dataclasses.replace(cache.CFG, base_url=url))
     st.cache_data.clear()
+
+
+@pytest.fixture
+def skipped_day_source(tmp_path, monkeypatch) -> Path:
+    """The snapshot plus one SKIPPED day in the fuel run log, served as the live source."""
+    serve_snapshot_with_run_log_rows(
+        tmp_path,
+        monkeypatch,
+        [
+            {
+                "run_date": "2026-12-07",
+                "status": "SKIPPED",
+                "failed_checks": "source_published",
+                "error_message": "file for 2026-12-07 not published yet",
+            }
+        ],
+    )
     return tmp_path
 
 
@@ -226,3 +240,41 @@ def test_invalid_manifest_never_breaks_a_page(tmp_path, monkeypatch, body: bytes
         assert "Live data unavailable" not in text  # still live, not the snapshot banner
     at = run_page(PAGES[0], "fuel")
     assert "31 daily file(s) loaded" in all_text(at)  # run-log PASS days were used
+
+
+def test_retried_day_is_resolved_and_unretried_day_still_warns(tmp_path, monkeypatch) -> None:
+    skip = {"status": "SKIPPED", "failed_checks": "source_fresh"}
+    serve_snapshot_with_run_log_rows(
+        tmp_path,
+        monkeypatch,
+        [
+            skip | {"run_date": "2026-12-07", "started_at": "2026-12-08T15:07:41Z",
+                    "error_message": "source_fresh: 4.4% of prices updated on 2026-12-07"},
+            {"run_date": "2026-12-07", "status": "PASS", "rows_clean": "36000",
+             "started_at": "2026-12-09T07:18:20Z"},
+            skip | {"run_date": "2026-12-08", "started_at": "2026-12-09T07:20:00Z",
+                    "error_message": "source_fresh: 3.1% of prices updated on 2026-12-08"},
+        ],
+    )  # fmt: skip
+    at = run_page("app_pages/quality.py", "fuel")
+    assert not at.exception
+
+    # Resolved: a green callout, the original message only inside an expander.
+    successes = [s.value for s in at.success]
+    assert any(
+        "2026-12-07: skipped on first try (source_fresh), re-processed and passed on 2026-12-09."
+        in s
+        for s in successes
+    )
+    assert "Original message (2026-12-07, SKIPPED)" in [e.label for e in at.expander]
+    warnings = [w.value for w in at.warning]
+    assert not any("2026-12-07" in w for w in warnings)  # not shown as the current state
+
+    # Unresolved: the yellow callout is unchanged.
+    assert any("Skipped day 2026-12-08" in w for w in warnings)
+    assert "re-processed and passed later" in all_text(at)
+
+    # The log itself is shown as written, with the resolution next to the old row.
+    table = next(df.value for df in at.dataframe if "error_message" in df.value.columns)
+    assert (table["status"] == "SKIPPED").sum() == 2
+    assert table.loc[table["status"] == "SKIPPED", "resolved_on"].tolist() == ["", "2026-12-09"]
