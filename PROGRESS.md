@@ -1,6 +1,6 @@
 # Progress
 
-## Status: v2 merged (PR #4, 2026-12-22); retried-day callouts in a new PR
+## Status: v2 complete — PR #4 and PR #5 merged into `main` (2026-12-22)
 Build steps: 1 data layer ✅ · 2 three-mode sidebar/filters/formatting ✅ · 3 pages + attribution ✅ · 4 map page ✅ · 5 fallback slice + full AppTest matrix ✅ · 6 docs, screenshots, marketing, PR ✅.
 
 ## v1 status: COMPLETE (2026-12-06)
@@ -150,6 +150,6 @@ All work is merged into `main` (PRs #1, #2, #3). The optional weekly summary was
 - GitHub Actions: checkout@v7 and setup-python@v7 (latest majors, checked with git ls-remote).
 
 ## Next
-- User reviews and merges the retried-day PR; then check the live Data quality page shows the 2026-12-20 day as resolved.
+- PR #5 (retried days shown as resolved) merged 2026-12-22. Check the live Data quality page shows 2026-12-20 as resolved once Streamlit Cloud has redeployed.
 - Noticed, not changed: with 47 runs the run-history chart's x labels are cut to "2026-11"; worth a small fix (fewer or shorter labels) if you want it.
 - Optionally re-run `scripts/make_fallback.py` so the snapshot carries its own manifest and newer days.
